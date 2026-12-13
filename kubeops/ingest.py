@@ -26,6 +26,7 @@ def load_events(folder):
     df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
     df["latency_ms"] = pd.to_numeric(df["latency_ms"], errors="coerce")
     df["cpu"] = pd.to_numeric(df.get("cpu"), errors="coerce")
+    df["memory"] = pd.to_numeric(df["memory"], errors="coerce") if "memory" in df else float("nan")
     df["level"] = df["level"].astype(str).str.upper().replace({"WARNING": "WARN", "FATAL": "ERROR"})
     df["parent"] = df["parent"].fillna("")
     df = df.dropna(subset=["timestamp", "incident_id", "service", "latency_ms"])

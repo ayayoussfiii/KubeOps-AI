@@ -2,8 +2,9 @@
 
 From noisy event logs to root-cause candidates and a proposed fix. Research proof of concept.
 
-    logs -> cleaning -> behavioral graph -> GNN (gnn/) -> conformal prediction set
-         -> LangGraph: analyzer -> remediate | investigate -> guard (human approval)
+    logs -> behavioral graph -> GNN -> conformal set (99%)
+         -> detective -> researcher (Qdrant) -> coder (LLM, YAML) -> judge
+         -> or: escalate to a human
 
 ## Quick start (Python 3.10+, CPU)
 
@@ -44,30 +45,38 @@ CSV / JSON files in one folder with: `timestamp, incident_id, trace_id, service,
 level, latency_ms, cpu`, plus `labels.csv` (`incident_id, root_cause`).
 Service names are set in `common/graph.py` (five services).
 
-## Conformal escalation
+## Dashboard, monitoring, cluster
 
-A prediction set that does not contain exactly one service (including an empty one)
-goes to a human. Choose the level with `--alpha 0.1|0.05|0.01`.
+    python app.py                              # Gradio dashboard, after run.py
+    python -m kubeops.monitor --watch data/live
+    python -m kubeops.rag                      # optional export to Neo4j (NEO4J_URI, NEO4J_PASSWORD)
 
-## GNN experiments (data/make_mini_csv.py)
+Nothing touches a cluster unless `KUBEOPS_KUBECTL=1` (server-side dry run). A real change also
+needs the dashboard button, or `KUBEOPS_AUTO_APPLY=1` with a single-service set, a valid patch
+and no risky step. Right-sizing advice is written to `results/costs.json`.
+Colab fine-tuning with Unsloth: `notebooks/colab_finetune.ipynb`.
 
-See `gnn/README.md`. `gnn/mapie_check.py` compares the manual conformal method with MAPIE,
-and `gnn/topologies.py` compares the GNN with and without graph on unseen topologies.
+## Results from logs (simulated, 300 test incidents, one seed)
 
-## Results from logs (simulated, 300 test incidents, one seed, alpha 0.1)
+GNN accuracy 0.880, rule-based baseline 0.523.
 
-| Metric | Value |
-|---|---|
-| GNN accuracy | 0.880 |
-| Rule-based baseline accuracy | 0.523 |
-| Empirical coverage (target 0.90) | 0.937 |
-| Mean prediction set size | 1.25 |
-| Escalated to a human | 21 % |
+| alpha | target coverage | observed | mean set size | escalated to a human |
+|---|---|---|---|---|
+| 0.10 | 0.90 | 0.937 | 1.25 | 21 % |
+| 0.05 | 0.95 | 0.980 | 1.90 | 46 % |
+| 0.01 (default) | 0.99 | 1.000 | 2.82 | 67 % |
 
-## What has and has not been verified
+A conformal level is an average coverage of prediction sets, not the probability that a fix is right.
 
-- Run: simulated data, GNN, conformal prediction, LangGraph workflow, tests.
-- API backend: tested against a local mock server only, not a real model.
-- QLoRA script: smoke-tested on a tiny random model on CPU without 4-bit. No trained adapter.
-- GAIA: not used; see `docs/gaia_dataset_analysis.md`.
-- This project is not connected to a Kubernetes cluster and applies no fix.
+## GNN experiments
+
+See `gnn/README.md`.
+
+## Specification coverage and limits
+
+- Simulated: logs, past incidents, current resource settings. No real cluster was used.
+- Fixed five-service graph; memory is used for cost advice, not by the GNN.
+- Retrieval matches words (hashing vectorizer), not meaning.
+- Errors produce no YAML patch: rollback is left to a human.
+- Right-sizing is advice, not auto-scaling.
+- Not tested: kubectl against a cluster, Neo4j server, Qdrant server, Colab notebook, GAIA.

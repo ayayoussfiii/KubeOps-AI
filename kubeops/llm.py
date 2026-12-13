@@ -3,6 +3,8 @@ import json
 import os
 import urllib.request
 
+from kubeops.patch import CURRENT, template_patch
+
 PLAYBOOK = {
     "cpu": ("Relieve CPU saturation on {s}", ["Check CPU limits and throttling for {s}",
             "Scale out {s} or raise its CPU limit", "Verify that latency returns to baseline"]),
@@ -15,9 +17,15 @@ PLAYBOOK = {
 
 
 def build_prompt(summary):
-    return ("You are an SRE assistant. Given this incident, reply with JSON only, with keys "
-            '"action" (string), "steps" (list of strings), "rationale" (string).\n'
-            f"Incident: {json.dumps(summary)}")
+    public = {k: v for k, v in summary.items() if k != "candidates"}
+    return ("You are an SRE assistant. Reply with JSON only, with keys \"action\" (string), "
+            "\"steps\" (list of strings), \"rationale\" (string) and \"patch_yaml\" (string).\n"
+            "patch_yaml is a Kubernetes apps/v1 Deployment strategic merge patch for the suspect, "
+            "named in lowercase, that may only set spec.replicas and the cpu/memory resources of "
+            "the container of the same name. Use an empty string if no resource change helps.\n"
+            "Never invent certainty figures. Prefer reversible steps.\n"
+            f"Current settings: {json.dumps(CURRENT)}\n"
+            f"Incident: {json.dumps(public)}")
 
 
 def parse_reply(text):
@@ -35,7 +43,8 @@ def template(summary):
     action, steps = PLAYBOOK[summary["dominant_symptom"]]
     s = summary["suspect"]
     return {"action": action.format(s=s), "steps": [x.format(s=s) for x in steps],
-            "rationale": f"Dominant symptom on {s}: {summary['dominant_symptom']}."}
+            "rationale": f"Dominant symptom on {s}: {summary['dominant_symptom']}.",
+            "patch_yaml": template_patch(s, summary["dominant_symptom"])}
 
 
 def api(summary):
@@ -65,7 +74,7 @@ def local(summary):
                   AutoTokenizer.from_pretrained(path))
     model, tok = _local
     ids = tok(build_prompt(summary) + "\nAnswer: ", return_tensors="pt").to(model.device)
-    out = model.generate(**ids, max_new_tokens=250, do_sample=False,
+    out = model.generate(**ids, max_new_tokens=500, do_sample=False,
                          pad_token_id=tok.eos_token_id)
     return parse_reply(tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True))
 

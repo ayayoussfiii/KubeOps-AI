@@ -10,11 +10,12 @@ PATHS = [["Frontend", "APIGateway", "Auth", "Database"],
 SERVICES = ["Frontend", "APIGateway", "Auth", "Payment", "Database"]
 FAULTS = ["cpu_saturation", "slow_dependency", "errors"]
 FIELDS = ["timestamp", "incident_id", "trace_id", "service", "parent", "level",
-          "latency_ms", "cpu", "message"]
+          "latency_ms", "cpu", "memory", "message"]
 
 
 def incident(rng, iid, root, fault, start):
     rows = []
+    mem = random.Random(iid)
     noisy = rng.choice([s for s in SERVICES if s != root]) if rng.random() < 0.6 else None
     strength = rng.uniform(0.05, 1.0)
     for t in range(16):
@@ -49,6 +50,7 @@ def incident(rng, iid, root, fault, start):
                 "parent": path[depth - 1] if depth else "", "level": level,
                 "latency_ms": round(latency, 1),
                 "cpu": "" if rng.random() < 0.05 else round(min(max(cpu, 0), 100), 1),
+                "memory": round(min(max(mem.gauss(55, 9), 5), 100), 1),
                 "message": msg})
     rows += rng.sample(rows, 4)  # duplicates
     rng.shuffle(rows)            # out of order

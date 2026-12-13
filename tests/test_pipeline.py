@@ -54,5 +54,5 @@ def test_bad_model_falls_back(monkeypatch):
 
 
 def test_risky_command_is_flagged():
-    out = agents.guard({"remediation": {"action": "clean", "steps": ["rm -rf /data"]}})
+    out = agents.judge({"prediction_set": [], "remediation": {"action": "clean", "steps": ["rm -rf /data"]}})
     assert out["review"]["risky_command_detected"]

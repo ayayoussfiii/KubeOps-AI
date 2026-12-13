@@ -13,7 +13,7 @@ import pandas as pd
 
 from common.graph import NODES
 from gnn.predict import needs_human, predict_root_cause
-from kubeops import agents
+from kubeops import agents, costs
 from kubeops.graph import behavior_graph, flat_metrics
 from kubeops.ingest import load_events
 
@@ -42,7 +42,16 @@ def build_csv(input_dir, path):
     return df, graphs
 
 
-def run(input_dir, output_dir, examples=10, alpha=0.1):
+def analyze(app, iid, graph, best, ensemble):
+    """Run the agents on one incident."""
+    state = app.invoke({"incident_id": iid, "best": best, "prediction_set": ensemble,
+                        "features": dict(graph.nodes(data=True))})
+    return {"incident_id": iid, "prediction_set": ensemble,
+            "past_incidents": state.get("past_incidents", []),
+            "remediation": state["remediation"], "review": state["review"]}
+
+
+def run(input_dir, output_dir, examples=10, alpha=0.01):
     out = Path(output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
     csv = out / "incidents.csv"
@@ -72,15 +81,12 @@ def run(input_dir, output_dir, examples=10, alpha=0.1):
     half = max(examples // 2, 1)
     chosen = ([x for x in results if not needs_human(x[3])][:half]
               + [x for x in results if needs_human(x[3])][:half])
-    for row, best, proba, ensemble in chosen:
+    for row, best, _, ensemble in chosen:
         iid = row["scenario_id"]
-        state = app.invoke({"incident_id": iid, "best": best, "probability": round(proba, 3),
-                            "prediction_set": ensemble,
-                            "features": dict(graphs[iid].nodes(data=True))})
-        reports.append({"incident_id": iid, "true_root_cause": row["Root_Cause"],
-                        "prediction_set": ensemble, "remediation": state["remediation"],
-                        "review": state["review"]})
+        reports.append({"true_root_cause": row["Root_Cause"],
+                        **analyze(app, iid, graphs[iid], best, ensemble)})
 
+    (out / "costs.json").write_text(json.dumps(costs.recommend(load_events(input_dir)), indent=2))
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
     (out / "reports.json").write_text(json.dumps(reports, indent=2))
     return metrics, reports
@@ -90,7 +96,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", default="data/raw")
     ap.add_argument("--output", default="results")
-    ap.add_argument("--alpha", type=float, default=0.1, choices=[0.1, 0.05, 0.01])
+    ap.add_argument("--alpha", type=float, default=0.01, choices=[0.1, 0.05, 0.01])
     a = ap.parse_args()
     metrics, reports = run(a.input, a.output, alpha=a.alpha)
     print(json.dumps(metrics, indent=2))

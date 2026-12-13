@@ -13,7 +13,9 @@ def behavior_graph(events):
         cpu = e["cpu"].mean()
         errors = (e["level"] == "ERROR").mean() if len(e) else 0.0
         warns = (e["level"] == "WARN").mean() if len(e) else 0.0
+        memory = e["memory"].mean()
         g.add_node(s,
+                   memory=0.0 if np.isnan(memory) else float(memory),
                    cpu=0.0 if np.isnan(cpu) else float(cpu),
                    latency=float(e["latency_ms"].quantile(0.9)) if len(e) else 0.0,
                    # same 0-10 scale as data/make_mini_csv.py; warnings count half
