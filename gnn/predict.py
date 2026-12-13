@@ -11,19 +11,20 @@ from gnn.model import RootCauseGNN
 HERE = Path(__file__).resolve().parent
 _state = {}
 
-def _load():
-    if not _state:
+def _load(model_dir):
+    key = str(model_dir)
+    if key not in _state:
         model = RootCauseGNN()
-        model.load_state_dict(torch.load(HERE / "model.pt"))
+        model.load_state_dict(torch.load(Path(model_dir) / "model.pt"))
         model.eval()
-        _state["model"] = model
-        _state["cfg"] = json.load(open(HERE / "conformal.json"))
-    return _state["model"], _state["cfg"]
+        with open(Path(model_dir) / "conformal.json") as f:
+            _state[key] = (model, json.load(f))
+    return _state[key]
 
-def predict_root_cause(metrics, alpha=0.05):
+def predict_root_cause(metrics, alpha=0.05, model_dir=HERE):
     """metrics : dict plat {"Frontend_cpu": ..., "Frontend_latency": ..., "Frontend_error": ...}
     Retourne (service le plus probable, sa probabilite, ensemble de prediction conforme)."""
-    model, cfg = _load()
+    model, cfg = _load(model_dir)
     x = np.array([[metrics[f"{n}_{f}"] for f in FEATURES] for n in NODES], dtype=np.float32)[None]
     x = normalize(x)[0]
     data = Data(x=torch.tensor(x), edge_index=edge_index())

@@ -8,7 +8,10 @@ from gnn.dataset import load_csv
 from gnn.model import RootCauseGNN
 
 HERE = Path(__file__).resolve().parent
-data, groups = load_csv("data/mini_incidents.csv")
+CSV = sys.argv[1] if len(sys.argv) > 1 else "data/mini_incidents.csv"
+if len(sys.argv) > 2:
+    HERE = Path(sys.argv[2])
+data, groups = load_csv(CSV)
 sp = np.load(HERE / "splits.npz")
 model = RootCauseGNN()
 model.load_state_dict(torch.load(HERE / "model.pt"))
