@@ -10,3 +10,5 @@ pytest
 qdrant-client
 pyyaml
 gradio
+
+reportlab
