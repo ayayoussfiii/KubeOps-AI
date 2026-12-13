@@ -9,7 +9,10 @@ from gnn.dataset import load_csv
 from gnn.model import RootCauseGNN
 
 torch.manual_seed(0)
-data, groups = load_csv("data/mini_incidents.csv")
+CSV = sys.argv[1] if len(sys.argv) > 1 else "data/mini_incidents.csv"
+OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "gnn")
+OUT.mkdir(parents=True, exist_ok=True)
+data, groups = load_csv(CSV)
 idx = np.arange(len(data))
 
 tr, rest = next(GroupShuffleSplit(1, test_size=0.4, random_state=0).split(idx, groups=groups))
@@ -38,5 +41,5 @@ for epoch in range(1, 51):
     if epoch % 10 == 0:
         print(f"epoch {epoch:3d} | train {accuracy(train_dl):.3f} | test {accuracy(test_dl):.3f}")
 
-torch.save(model.state_dict(), "gnn/model.pt")
-np.savez("gnn/splits.npz", train=tr, cal=cal, test=te)
+torch.save(model.state_dict(), OUT / "model.pt")
+np.savez(OUT / "splits.npz", train=tr, cal=cal, test=te)

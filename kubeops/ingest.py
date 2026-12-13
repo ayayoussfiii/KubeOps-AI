@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from kubeops.topology import SERVICES
+from common.graph import NODES as SERVICES
 
 REQUIRED = ["timestamp", "incident_id", "trace_id", "service", "parent", "level", "latency_ms"]
 

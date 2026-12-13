@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 from kubeops.llm import build_prompt, template
-from kubeops.topology import SERVICES
+from common.graph import NODES as SERVICES
 
 rng = random.Random(0)
 out = Path(__file__).parent / "train.jsonl"

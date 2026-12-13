@@ -11,18 +11,18 @@ sys.path.insert(0, str(ROOT))
 from kubeops import agents, llm, pipeline
 from kubeops.ingest import load_events
 
-FEATURES = {"cpu": 95.0, "latency_p90": 800.0, "error_rate": 0.0, "warn_rate": 0.4}
+FEATURES = {"cpu": 95.0, "latency": 800.0, "error": 2.0}
 
 
 def state(*services):
-    return {"incident_id": "I1", "features": {s: FEATURES for s in services},
-            "candidates": [{"service": s, "probability": 0.5} for s in services]}
+    return {"incident_id": "I1", "features": {s: FEATURES for s in ["Auth", "Database"]},
+            "best": "Auth", "probability": 0.9, "prediction_set": list(services)}
 
 
 def test_end_to_end(tmp_path):
     subprocess.run([sys.executable, str(ROOT / "data/make_logs.py"), "--incidents", "300",
                     "--out", str(tmp_path / "raw")], check=True)
-    metrics, reports = pipeline.run(tmp_path / "raw", tmp_path / "out", epochs=20)
+    metrics, reports = pipeline.run(tmp_path / "raw", tmp_path / "out")
     assert metrics["gnn_accuracy"] > 0.6
     assert metrics["empirical_coverage"] > 0.75
     assert all(r["review"]["human_approval_required"] for r in reports)
@@ -37,6 +37,12 @@ def test_missing_column(tmp_path):
 def test_ambiguous_case_is_not_remediated():
     result = agents.build().invoke(state("Auth", "Database"))
     assert result["remediation"]["source"] == "rule"
+
+
+def test_empty_set_goes_to_a_human():
+    result = agents.build().invoke(state())
+    assert result["remediation"]["source"] == "rule"
+    assert "empty" in result["remediation"]["rationale"]
 
 
 def test_bad_model_falls_back(monkeypatch):
