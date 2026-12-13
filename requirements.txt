@@ -1,0 +1,9 @@
+numpy
+pandas
+networkx
+scikit-learn
+torch
+torch_geometric
+mapie>=1.0,<2
+langgraph
+pytest
