@@ -5,6 +5,8 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from common.graph import NODES
+from gnn.predict import needs_human
 from kubeops import llm
 
 RISKY = re.compile(r"rm -rf|drop (table|database)|delete (namespace|pvc)|--force|truncate", re.I)
@@ -13,19 +15,25 @@ RISKY = re.compile(r"rm -rf|drop (table|database)|delete (namespace|pvc)|--force
 class State(TypedDict, total=False):
     incident_id: str
     features: dict
-    candidates: list
+    best: str
+    probability: float
+    prediction_set: list
     summary: dict
     remediation: dict
     review: dict
 
 
 def analyzer(state):
-    best = state["candidates"][0]["service"]
+    # an empty set means the model's top service is not reliable: name no suspect
+    if needs_human(state["prediction_set"]):
+        return {"summary": {"incident": state["incident_id"], "suspect": None,
+                            "candidates": state["prediction_set"]}}
+    best = state["prediction_set"][0]
     f = state["features"][best]
-    scores = {"cpu": max(f["cpu"] - 40, 0) / 40, "errors": f["error_rate"] * 4,
-              "latency": f["latency_p90"] / 1500}
+    scores = {"cpu": max(f["cpu"] - 40, 0) / 40, "errors": f["error"] / 2.5,
+              "latency": f["latency"] / 1500}
     return {"summary": {"incident": state["incident_id"], "suspect": best,
-                        "candidates": state["candidates"],
+                        "candidates": [{"service": best, "probability": state["probability"]}],
                         "dominant_symptom": max(scores, key=scores.get),
                         "metrics": {k: round(v, 3) for k, v in f.items()}}}
 
@@ -40,11 +48,13 @@ def remediation(state):
 
 
 def investigate(state):
-    names = [c["service"] for c in state["candidates"]]
+    names = state["prediction_set"] or NODES
+    reason = ("The conformal set holds several candidates." if state["prediction_set"]
+              else "The conformal set is empty: the model is not confident about any service.")
     return {"remediation": {
-        "action": "Investigate before changing anything",
+        "action": "Escalate to a human before changing anything",
         "steps": [f"Compare logs and metrics of {n}" for n in names],
-        "rationale": "The conformal set holds several candidates.", "source": "rule"}}
+        "rationale": reason, "source": "rule"}}
 
 
 def guard(state):
@@ -60,7 +70,7 @@ def build():
         g.add_node(name, fn)
     g.add_edge(START, "analyzer")
     g.add_conditional_edges("analyzer",
-                            lambda s: "remediate" if len(s["candidates"]) == 1 else "investigate",
+                            lambda s: "investigate" if needs_human(s["prediction_set"]) else "remediate",
                             ["remediate", "investigate"])
     g.add_edge("remediate", "guard")
     g.add_edge("investigate", "guard")
