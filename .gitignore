@@ -1,7 +1,12 @@
 __pycache__/
+.pytest_cache/
 .venv/
 venv/
 data/raw/
+data/mini_incidents.csv
+gnn/model.pt
+gnn/splits.npz
+gnn/conformal.json
 results/
 finetune/train.jsonl
 finetune/adapter/
