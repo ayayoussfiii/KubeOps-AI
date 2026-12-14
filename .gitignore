@@ -11,3 +11,16 @@ results/
 finetune/train.jsonl
 finetune/adapter/
 finetune/checkpoints/
+
+# RCAEval raw data and caches
+data/external/
+.cache/
+
+# Keep only selected RCAEval experiment outputs
+!results/
+results/*
+!results/benchmark_manifest.csv
+!results/benchmark_excluded_scenarios.csv
+!results/benchmark_eligibility_audit.csv
+!results/temporal_alignment_validation.csv
+!results/temporal_investigation_report.md
