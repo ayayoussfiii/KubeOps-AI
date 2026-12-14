@@ -20,6 +20,7 @@ from kubeops.graph import behavior_graph, flat_metrics
 from kubeops.ingest import load_events
 from kubeops.pipeline import analyze
 from assistant import DEFAULT_Q, ask_stream, build_context
+from ollama_status import pick_model, status_html
 from report_pdf import build_pdf
 
 ROOT = Path(__file__).resolve().parent
@@ -32,7 +33,9 @@ TEST_IDS = list(pd.read_csv(RESULTS / "incidents.csv")["scenario_id"])[:200]
 ALPHA = 0.01
 # L'agent Codeur utilise Ollama (repli automatique sur le gabarit si Ollama est absent)
 os.environ.setdefault("KUBEOPS_LLM", "api")
-os.environ.setdefault("KUBEOPS_MODEL", "llama3.1:8b")
+MODEL_NAME, MODELS = pick_model(os.environ.get("KUBEOPS_MODEL", "llama3.1:8b"))
+os.environ["KUBEOPS_MODEL"] = MODEL_NAME
+print("Ollama :", ("modèle " + MODEL_NAME) if MODELS is not None else "injoignable")
 esc = html.escape
 
 
@@ -225,7 +228,9 @@ def diagnose(iid):
     body = report_body(iid, p, ens, graph, rem, past, review)
     path = build_pdf(RESULTS / f"rapport_{iid}.pdf", iid, p, ens,
                      {n: {k: float(v) for k, v in graph.nodes[n].items()} for n in NODES},
-                     rem, past, review, ALPHA)
+                     rem, past, review, ALPHA,
+                     extra={"results": RESULTS, "costs": costs.recommend(EVENTS),
+                            "model": os.environ.get("KUBEOPS_MODEL", "")})
     human = needs_human(ens)
     banner = ("<div class='banner human'>Le système n'est pas assez sûr : une personne doit trancher.</div>" if human
               else f"<div class='banner ok'>Un correctif a été préparé pour <b>{esc(ens[0])}</b>.</div>")
@@ -239,17 +244,81 @@ def diagnose(iid):
             {"service": None if human else ens[0], "patch": text}, body, str(path))
 
 
+GEN = [0]  # numéro de la dernière demande : les réponses plus anciennes s'arrêtent d'elles-mêmes
+
+
 def suggest(iid, question=""):
+    GEN[0] += 1
+    mine = GEN[0]
     graph = behavior_graph(EVENTS[EVENTS["incident_id"] == iid])
     _, _, ens = predict_root_cause(flat_metrics(graph), alpha=ALPHA, model_dir=RESULTS)
     ctx = build_context(iid, probabilities(graph), ens,
                         {n: {k: float(v) for k, v in graph.nodes[n].items()} for n in NODES}, EDGES, ALPHA)
     yield "*L'assistant analyse l'incident...*"
-    yield from ask_stream(ctx, question)
+    for text in ask_stream(ctx, question):
+        if GEN[0] != mine:
+            return
+        yield text
 
 
 def auto_suggest(iid):
     yield from suggest(iid, "")
+
+
+def refresh_status():
+    global MODEL_NAME, MODELS
+    MODEL_NAME, MODELS = pick_model(os.environ.get("KUBEOPS_MODEL", "llama3.1:8b"))
+    os.environ["KUBEOPS_MODEL"] = MODEL_NAME
+    return status_html(MODEL_NAME, MODELS)
+
+
+CHAT_GEN = [0]  # une nouvelle demande arrête la réponse précédente
+CHAT_KW = {"type": "messages"} if "type" in inspect.signature(gr.Chatbot.__init__).parameters else {}
+
+
+def _txt(content):
+    if isinstance(content, list):
+        return " ".join(str(p.get("text", "")) if isinstance(p, dict) else str(p) for p in content)
+    return str(content)
+
+
+def _chat_context(iid):
+    graph = behavior_graph(EVENTS[EVENTS["incident_id"] == iid])
+    _, _, ens = predict_root_cause(flat_metrics(graph), alpha=ALPHA, model_dir=RESULTS)
+    return build_context(iid, probabilities(graph), ens,
+                         {n: {k: float(v) for k, v in graph.nodes[n].items()} for n in NODES}, EDGES, ALPHA)
+
+
+def chat_auto(iid):
+    CHAT_GEN[0] += 1
+    mine = CHAT_GEN[0]
+    msgs = [{"role": "assistant", "content": "*L'assistant analyse l'incident...*"}]
+    yield msgs
+    for text in ask_stream(_chat_context(iid), ""):
+        if CHAT_GEN[0] != mine:
+            return
+        msgs[0] = {"role": "assistant", "content": text}
+        yield msgs
+
+
+def chat_ask(iid, question, history):
+    question = (question or "").strip()
+    history = [dict(m) for m in (history or [])]
+    if not question:
+        yield history, ""
+        return
+    CHAT_GEN[0] += 1
+    mine = CHAT_GEN[0]
+    past = "\n".join(("Utilisateur : " if m["role"] == "user" else "Assistant : ") + _txt(m["content"])
+                     for m in history)[-3000:]
+    history += [{"role": "user", "content": question}, {"role": "assistant", "content": "*L'assistant réfléchit...*"}]
+    yield history, ""
+    ctx = _chat_context(iid) + ("\n\nCONVERSATION PRÉCÉDENTE (pour le suivi) :\n" + past if past else "")
+    for text in ask_stream(ctx, question):
+        if CHAT_GEN[0] != mine:
+            return
+        history[-1] = {"role": "assistant", "content": text}
+        yield history, ""
 
 
 def approve(current):
@@ -296,10 +365,13 @@ with gr.Blocks(title="KubeOps-AI", **(STYLE if IN_BLOCKS else {})) as demo:
                 probs = gr.HTML(IDLE_CARD)
             heat = gr.HTML(IDLE_CARD)
             gr.Markdown("### Assistant Llama (Ollama)")
-            answer = gr.Markdown("Les suggestions apparaissent ici après le diagnostic.")
+            status_box = gr.HTML(status_html(MODEL_NAME, MODELS))
+            chat = gr.Chatbot(value=[], height=460, show_label=False,
+                              placeholder="Les suggestions de l'assistant apparaissent ici après le diagnostic.", **CHAT_KW)
             with gr.Row(equal_height=True):
-                question = gr.Textbox(label="Poser une question", placeholder="Ex. : pourquoi pas la base de données ?", scale=4)
-                ask_btn = gr.Button("Demander", scale=1)
+                question = gr.Textbox(show_label=False, lines=1, max_lines=8, scale=5,
+                                      placeholder="Posez une question (Entrée pour envoyer, Maj+Entrée pour un retour à la ligne)")
+                ask_btn = gr.Button("Envoyer", variant="primary", scale=1)
             gr.Markdown("### Détails pour les équipes techniques")
             with gr.Tabs():
                 with gr.Tab("Correctif YAML"):
@@ -323,9 +395,10 @@ with gr.Blocks(title="KubeOps-AI", **(STYLE if IN_BLOCKS else {})) as demo:
     button.click(diagnose, incident, [summary, topo, probs, heat, fix, past, yaml_box, review, current,
                                       report, report_file])
     ok.click(approve, current, outcome)
-    button.click(auto_suggest, incident, answer)
-    ask_btn.click(suggest, [incident, question], answer)
-    question.submit(suggest, [incident, question], answer)
+    button.click(refresh_status, None, status_box).then(chat_auto, incident, chat, concurrency_limit=None)
+    demo.load(refresh_status, None, status_box)
+    ask_btn.click(chat_ask, [incident, question, chat], [chat, question], concurrency_limit=None)
+    question.submit(chat_ask, [incident, question, chat], [chat, question], concurrency_limit=None)
 
 if __name__ == "__main__":
     demo.launch(**({} if IN_BLOCKS else STYLE))

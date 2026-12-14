@@ -1,4 +1,4 @@
-﻿"""Console d'investigation KubeOps-AI avec Ollama : python run.py, puis python cli.py"""
+"""Console d'investigation KubeOps-AI avec Ollama : python run.py, puis python cli.py"""
 import json
 import os
 import re
@@ -15,7 +15,7 @@ from torch_geometric.data import Data
 from common.graph import EDGES, FEATURES, NODES, edge_index
 from gnn.dataset import normalize
 from gnn.predict import _load, needs_human, predict_root_cause
-from kubeops import agents, patch
+from kubeops import agents, costs, patch
 from kubeops.agents import RISKY
 from kubeops.graph import behavior_graph, flat_metrics
 from kubeops.ingest import load_events
@@ -240,7 +240,9 @@ def cmd_report(s, a):
     r = s.get("fix") or run_fix(s)
     path = build_pdf(RESULTS / f"rapport_{s['iid']}.pdf", s["iid"], s["probs"], s["ens"],
                      {n: {k: float(v) for k, v in s["graph"].nodes[n].items()} for n in NODES},
-                     r["remediation"], r["past_incidents"], r["review"], ALPHA)
+                     r["remediation"], r["past_incidents"], r["review"], ALPHA,
+                     extra={"results": RESULTS, "costs": costs.recommend(EVENTS),
+                            "model": os.environ.get("KUBEOPS_MODEL", MODEL)})
     print(green("Rapport PDF : ") + path)
 
 

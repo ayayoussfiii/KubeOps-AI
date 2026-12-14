@@ -1,4 +1,4 @@
-﻿"""Rapport PDF d'incident pour les équipes métiers (reportlab, aucune dépendance système)."""
+"""Rapport PDF d'incident pour les équipes métiers (reportlab, aucune dépendance système)."""
 import textwrap
 from datetime import datetime
 
@@ -112,7 +112,7 @@ def page(canvas, doc):
     canvas.restoreState()
 
 
-def build_pdf(path, iid, probs, ens, metrics, remediation, past, review, alpha):
+def build_pdf(path, iid, probs, ens, metrics, remediation, past, review, alpha, extra=None):
     human = len(ens) != 1
     ranked = sorted(probs, key=lambda n: -probs[n])
     watch = ens or ranked[:2]
@@ -235,6 +235,10 @@ def build_pdf(path, iid, probs, ens, metrics, remediation, past, review, alpha):
                                 ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
         out.append(KeepTogether([P("Incidents passés similaires (simulés)", H2), pt]))
 
+    if extra:
+        from report_detail import detail_story
+        out += detail_story(dict(iid=iid, probs=probs, ens=ens, metrics=metrics, remediation=remediation,
+                                 past=past, review=review, alpha=alpha, **extra))
     # 7. Lire ce rapport
     out.append(KeepTogether([P("Bien lire ce rapport", H2), box([
         P(f"<b>Niveau de sécurité {level} %.</b> Sur de nombreux incidents, la liste de services proposée contient "
