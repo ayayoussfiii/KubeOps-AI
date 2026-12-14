@@ -192,6 +192,12 @@ IDLE_KPI = ("<div class='kpis'>" + "".join(
 IDLE_CARD = "<div class='card'><h4>En attente</h4><p class='sub'>Choisissez un incident puis cliquez sur Diagnostiquer.</p></div>"
 
 
+from ui_kit import (CSS, IDLE_CARD, IDLE_KPI, JS, header_html, heat_html, kpi_html,
+                    pipeline_html, prob_svg, topo_svg)
+
+PIPE_STATE = [None]
+
+
 def card(title, sub, body):
     return f"<div class='card'><h4>{title}</h4><p class='sub'>{sub}</p>{body}</div>"
 
@@ -218,7 +224,7 @@ def report_body(iid, p, ens, graph, rem, past, review):
             f"<h3>Limites</h3><div class='warn'>{esc(warn)}</div></div>")
 
 
-def diagnose(iid):
+def _diagnose(iid):
     graph = behavior_graph(EVENTS[EVENTS["incident_id"] == iid])
     best, _, ens = predict_root_cause(flat_metrics(graph), alpha=ALPHA, model_dir=RESULTS)
     p = probabilities(graph)
@@ -234,14 +240,20 @@ def diagnose(iid):
     human = needs_human(ens)
     banner = ("<div class='banner human'>Le système n'est pas assez sûr : une personne doit trancher.</div>" if human
               else f"<div class='banner ok'>Un correctif a été préparé pour <b>{esc(ens[0])}</b>.</div>")
-    return (kpi_html(iid, best, p, ens) + banner,
+    PIPE_STATE[0] = dict(ens=ens, rem=rem, past=past, review=review)
+    return (kpi_html(iid, best, p, ens, ALPHA) + banner,
             card("Graphe des services", "Couleur = niveau de suspicion. Contour orange = service à vérifier.",
-                 topo_svg(p, ens)),
+                 topo_svg(p, ens, graph)),
             card("Niveau de suspicion par service", "Part de soupçon portée par chaque service.", prob_svg(p, ens)),
             card("Métriques par service", "Ce qui a été mesuré pour cet incident.", heat_html(graph, ens)),
             json.dumps(rem, indent=2), json.dumps(past, indent=2), text or "# Aucun correctif : le système n'est pas assez sûr, avis humain requis.",
             json.dumps(review, indent=2),
             {"service": None if human else ens[0], "patch": text}, body, str(path))
+
+
+def diagnose(iid):
+    out = _diagnose(iid)
+    return out + (pipeline_html('done', PIPE_STATE[0], os.environ.get('KUBEOPS_MODEL', '')),)
 
 
 GEN = [0]  # numéro de la dernière demande : les réponses plus anciennes s'arrêtent d'elles-mêmes
@@ -344,61 +356,72 @@ def costs_html():
                 body + "</table>")
 
 
-theme = gr.themes.Base(primary_hue="orange", neutral_hue="slate",
-                       font=[gr.themes.GoogleFont("IBM Plex Sans"), "sans-serif"],
-                       font_mono=[gr.themes.GoogleFont("IBM Plex Mono"), "monospace"], radius_size="md")
+theme = gr.themes.Base(primary_hue="cyan", neutral_hue="slate",
+                       font=[gr.themes.GoogleFont("Inter"), "sans-serif"],
+                       font_mono=[gr.themes.GoogleFont("JetBrains Mono"), "monospace"], radius_size="lg")
 STYLE = {"theme": theme, "css": CSS, "js": JS}
 IN_BLOCKS = "theme" in inspect.signature(gr.Blocks.__init__).parameters
+CHIP_Q = ["Pourquoi cette cause racine ?", "Quels sont les risques du correctif ?", "Que vérifier en premier ?"]
 
 with gr.Blocks(title="KubeOps-AI", **(STYLE if IN_BLOCKS else {})) as demo:
-    gr.HTML("<div class='top'><div><h1>KubeOps-AI</h1><p>Aide au diagnostic des incidents "
-            "pour les équipes métiers</p></div><div><span class='pill warn'>Données simulées</span>"
-            f"<span class='pill'>Niveau de sécurité {int((1 - ALPHA) * 100)} %</span></div></div>")
-    with gr.Tabs():
-        with gr.Tab("Diagnostic"):
-            with gr.Row(equal_height=True):
-                incident = gr.Dropdown(CHOICES, value=TEST_IDS[0], label="Incident", scale=3)
-                button = gr.Button("Diagnostiquer", variant="primary", scale=1)
-            summary = gr.HTML(IDLE_KPI)
-            with gr.Row(equal_height=True):
-                topo = gr.HTML(IDLE_CARD)
-                probs = gr.HTML(IDLE_CARD)
-            heat = gr.HTML(IDLE_CARD)
-            gr.Markdown("### Assistant Llama (Ollama)")
+    gr.HTML(header_html(ALPHA))
+    with gr.Row(equal_height=False):
+        with gr.Column(scale=1, min_width=300, elem_classes="side"):
+            gr.HTML("<div class='side-title'>Incident à analyser</div>")
+            incident = gr.Dropdown(CHOICES, value=TEST_IDS[0], show_label=False, container=False)
+            button = gr.Button("Lancer le diagnostic", variant="primary", elem_classes="go")
+            gr.HTML("<div class='side-title'>Cycle des agents</div>")
+            pipe = gr.HTML(pipeline_html("idle"))
+            gr.HTML("<div class='side-title'>Agent Llama</div>")
             status_box = gr.HTML(status_html(MODEL_NAME, MODELS))
-            chat = gr.Chatbot(value=[], height=460, show_label=False,
-                              placeholder="Les suggestions de l'assistant apparaissent ici après le diagnostic.", **CHAT_KW)
-            with gr.Row(equal_height=True):
-                question = gr.Textbox(show_label=False, lines=1, max_lines=8, scale=5,
-                                      placeholder="Posez une question (Entrée pour envoyer, Maj+Entrée pour un retour à la ligne)")
-                ask_btn = gr.Button("Envoyer", variant="primary", scale=1)
-            gr.Markdown("### Détails pour les équipes techniques")
+        with gr.Column(scale=3, min_width=520):
+            summary = gr.HTML(IDLE_KPI)
             with gr.Tabs():
-                with gr.Tab("Correctif YAML"):
-                    yaml_box = gr.Code(label="Correctif proposé", language="yaml")
+                with gr.Tab("Vue d'ensemble"):
+                    with gr.Row(equal_height=True):
+                        topo = gr.HTML(IDLE_CARD)
+                        probs = gr.HTML(IDLE_CARD)
+                    heat = gr.HTML(IDLE_CARD)
+                with gr.Tab("Assistant"):
+                    chat = gr.Chatbot(value=[], height=500, show_label=False,
+                                      placeholder="Les suggestions de l'assistant apparaissent ici après le diagnostic.",
+                                      **CHAT_KW)
+                    with gr.Row():
+                        chips = [gr.Button(q, size="sm", elem_classes="chip") for q in CHIP_Q]
+                    with gr.Row(equal_height=True):
+                        question = gr.Textbox(show_label=False, lines=1, max_lines=8, scale=5,
+                                              placeholder="Posez une question (Entrée pour envoyer, Maj+Entrée pour un retour à la ligne)")
+                        ask_btn = gr.Button("Envoyer", variant="primary", scale=1)
+                with gr.Tab("Correctif"):
+                    yaml_box = gr.Code(label="Correctif proposé (YAML)", language="yaml")
                     ok = gr.Button("Approuver et appliquer", variant="secondary")
                     outcome = gr.Textbox(label="Résultat", interactive=False)
-                with gr.Tab("Revue de sécurité"):
-                    review = gr.Code(label="Garde-fou", language="json")
-                with gr.Tab("Détails techniques"):
-                    fix = gr.Code(label="Proposition", language="json")
-                with gr.Tab("Incidents similaires"):
-                    past = gr.Code(label="Incidents passés (simulés)", language="json")
-        with gr.Tab("Rapport"):
-            gr.Markdown("Un rapport PDF est généré à chaque diagnostic, à partager avec les équipes métiers.")
-            report_file = gr.File(label="Rapport PDF", interactive=False)
-            report = gr.HTML("<div class='card'><p class='sub'>Lancez un diagnostic pour générer le rapport.</p></div>")
-        with gr.Tab("Coûts"):
-            gr.HTML(costs_html())
+                with gr.Tab("Analyse technique"):
+                    with gr.Tabs():
+                        with gr.Tab("Revue de sécurité"):
+                            review = gr.Code(label="Garde-fou", language="json")
+                        with gr.Tab("Réponse de l'agent"):
+                            fix = gr.Code(label="Proposition", language="json")
+                        with gr.Tab("Incidents similaires"):
+                            past = gr.Code(label="Incidents passés (simulés)", language="json")
+                with gr.Tab("Rapport"):
+                    gr.Markdown("Un rapport PDF est généré à chaque diagnostic, à partager avec les équipes métiers.")
+                    report_file = gr.File(label="Rapport PDF", interactive=False)
+                    report = gr.HTML("<div class='card'><p class='sub'>Lancez un diagnostic pour générer le rapport.</p></div>")
+                with gr.Tab("Coûts"):
+                    gr.HTML(costs_html())
     current = gr.State()
-    incident.change(lambda _: (None, ""), incident, [current, outcome])
+    incident.change(lambda _: (None, "", pipeline_html("idle")), incident, [current, outcome, pipe])
+    button.click(lambda: pipeline_html("run"), None, pipe, queue=False)
     button.click(diagnose, incident, [summary, topo, probs, heat, fix, past, yaml_box, review, current,
-                                      report, report_file])
+                                      report, report_file, pipe])
     ok.click(approve, current, outcome)
     button.click(refresh_status, None, status_box).then(chat_auto, incident, chat, concurrency_limit=None)
     demo.load(refresh_status, None, status_box)
     ask_btn.click(chat_ask, [incident, question, chat], [chat, question], concurrency_limit=None)
     question.submit(chat_ask, [incident, question, chat], [chat, question], concurrency_limit=None)
+    for chip, text in zip(chips, CHIP_Q):
+        chip.click(chat_ask, [incident, gr.State(text), chat], [chat, question], concurrency_limit=None)
 
 if __name__ == "__main__":
     demo.launch(**({} if IN_BLOCKS else STYLE))
