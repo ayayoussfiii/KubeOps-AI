@@ -1,4 +1,4 @@
-﻿"""Rapport technique et fonctionnel (PDF). Resultats lus dans les fichiers, jamais inventes."""
+"""Rapport technique et fonctionnel (PDF). Resultats lus dans les fichiers, jamais inventes."""
 import json
 from datetime import datetime
 from pathlib import Path
@@ -9,7 +9,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table
 
 OUT = Path("experiments/rcaeval/outputs")
-SIM = Path(r"C:\Users\lenovo\Downloads\kubeops-complet\KubeOps-AI\audit\extended_metrics.json")
+SIM = Path(__file__).resolve().parent / "results" / "extended_metrics.json"
 DEST = Path("results/rcaeval")
 NAMES = {"E0_stat_baseline": "E0 statistique (non apprise)", "logreg": "Regression logistique", "mlp": "MLP",
          "listwise_raw": "Scoreur appris (listwise)", "listwise_zscore": "Scoreur appris (z-score)",
