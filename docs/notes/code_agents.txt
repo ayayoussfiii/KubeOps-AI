@@ -1,0 +1,1000 @@
+﻿=== kubeops\agents.py
+"""LangGraph workflow: detective -> researcher -> coder -> judge.
+
+If the conformal set is not exactly one service: detective -> escalate -> judge.
+"""
+import os
+import re
+from typing import TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from common.graph import NODES
+from gnn.predict import needs_human
+from kubeops import llm, patch
+from kubeops.rag import knowledge_base
+
+RISKY = re.compile(r"rm -rf|drop (table|database)|delete (namespace|pvc|pod|deployment)|--force|"
+                   r"truncate|restart|reboot|stress[- ]?test|load[- ]?test|kill|drain|"
+                   r"scale .* to (0|zero)", re.I)
+
+
+class State(TypedDict, total=False):
+    incident_id: str
+    features: dict
+    best: str
+    prediction_set: list
+    summary: dict
+    past_incidents: list
+    remediation: dict
+    review: dict
+
+
+def detective(state):
+    # an empty set means the model's top service is not reliable: name no suspect
+    if needs_human(state["prediction_set"]):
+        return {"summary": {"incident": state["incident_id"], "suspect": None,
+                            "candidates": state["prediction_set"]}}
+    best = state["prediction_set"][0]
+    f = state["features"][best]
+    scores = {"cpu": max(f["cpu"] - 40, 0) / 40, "errors": f["error"] / 2.5,
+              "latency": f["latency"] / 1500}
+    return {"summary": {"incident": state["incident_id"], "suspect": best,
+                        "dominant_symptom": max(scores, key=scores.get),
+                        "metrics": {k: round(v, 1) for k, v in f.items()}}}
+
+
+def researcher(state):
+    s = state["summary"]
+    found = knowledge_base().search(s["suspect"], s["dominant_symptom"])
+    return {"past_incidents": found, "summary": {**s, "similar_past_incidents": found}}
+
+
+def coder(state):
+    name = os.environ.get("KUBEOPS_LLM", "template")
+    try:
+        return {"remediation": {**llm.BACKENDS[name](state["summary"]), "source": name}}
+    except Exception as exc:  # the model is unreliable input: fall back, but say so
+        return {"remediation": {**llm.template(state["summary"]), "source": "template",
+                                "fallback_reason": f"{type(exc).__name__}: {exc}"}}
+
+
+def escalate(state):
+    names = state["prediction_set"] or NODES
+    reason = ("The conformal set holds several candidates." if state["prediction_set"]
+              else "The conformal set is empty: the model is not confident about any service.")
+    return {"remediation": {
+        "action": "Escalate to a human before changing anything",
+        "steps": [f"Compare logs and metrics of {n}" for n in names],
+        "rationale": reason, "patch_yaml": "", "source": "rule"}}
+
+
+def judge(state):
+    r = state["remediation"]
+    text = " ".join([r["action"], *map(str, r["steps"])])
+    risky = bool(RISKY.search(text))
+    valid, problem = False, "no patch proposed"
+    patch_yaml = r.get("patch_yaml") or ""
+    if patch_yaml and not needs_human(state["prediction_set"]):
+        try:
+            patch.validate(str(patch_yaml), state["summary"]["suspect"])
+            valid, problem = True, None
+        except ValueError as exc:
+            problem = str(exc)
+    # automatic application is opt-in and needs every safety condition
+    auto = valid and not risky and os.environ.get("KUBEOPS_AUTO_APPLY") == "1"
+    result = (patch.apply(str(patch_yaml), state["summary"]["suspect"], approved=auto)
+              if valid else {"applied": False, "detail": problem})
+    return {"review": {"human_approval_required": not auto, "risky_command_detected": risky,
+                       "patch_valid": valid, "patch_problem": problem, **result}}
+
+
+def build():
+    g = StateGraph(State)
+    for name, fn in [("detective", detective), ("researcher", researcher), ("coder", coder),
+                     ("escalate", escalate), ("judge", judge)]:
+        g.add_node(name, fn)
+    g.add_edge(START, "detective")
+    g.add_conditional_edges("detective",
+                            lambda s: "escalate" if needs_human(s["prediction_set"]) else "researcher",
+                            ["researcher", "escalate"])
+    g.add_edge("researcher", "coder")
+    g.add_edge("coder", "judge")
+    g.add_edge("escalate", "judge")
+    g.add_edge("judge", END)
+    return g.compile()
+=== kubeops\patch.py
+"""Kubernetes YAML patches: generation, strict validation, application."""
+import os
+import re
+import subprocess
+import tempfile
+
+import yaml
+
+from common.graph import NODES
+
+# Assumed current settings: no cluster is read here
+CURRENT = {"replicas": 2, "cpu_limit_m": 500, "memory_limit_mi": 512}
+BOUNDS = {"replicas": (2, 10), "cpu_m": (100, 4000), "memory_mi": (128, 8192)}
+
+
+def name_of(service):
+    return service.lower()
+
+
+def template_patch(service, symptom):
+    """Deterministic patch. Errors get none: a rollback is not a resource change."""
+    if symptom == "errors":
+        return ""
+    spec = {"replicas": CURRENT["replicas"] + 1}
+    if symptom == "cpu":
+        spec["template"] = {"spec": {"containers": [{
+            "name": name_of(service),
+            "resources": {"limits": {"cpu": f"{CURRENT['cpu_limit_m'] * 2}m"}}}]}}
+    return yaml.safe_dump({"apiVersion": "apps/v1", "kind": "Deployment",
+                           "metadata": {"name": name_of(service)}, "spec": spec}, sort_keys=False)
+
+
+def _quantity(value, kind):
+    pattern = r"(\d+)(m?)" if kind == "cpu_m" else r"(\d+)(Mi|Gi)"
+    m = re.fullmatch(pattern, str(value))
+    if not m:
+        raise ValueError(f"bad quantity: {value}")
+    n, unit = int(m[1]), m[2]
+    if kind == "cpu_m":
+        return n if unit == "m" else n * 1000
+    return n if unit == "Mi" else n * 1024
+
+
+def _only(mapping, allowed, where):
+    if not isinstance(mapping, dict):
+        raise ValueError(f"{where} must be a mapping")
+    extra = set(mapping) - set(allowed)
+    if extra:
+        raise ValueError(f"{where}: field not allowed: {sorted(map(str, extra))}")
+
+
+def _within(value, kind):
+    low, high = BOUNDS[kind]
+    if not low <= value <= high:
+        raise ValueError(f"{kind}={value} outside {low}..{high}")
+
+
+def validate(text, service):
+    """Allow-list: only replicas and CPU/memory of the suspected Deployment."""
+    try:
+        docs = [d for d in yaml.safe_load_all(text) if d is not None]
+    except yaml.YAMLError as exc:
+        raise ValueError(f"invalid YAML: {exc}") from exc
+    if len(docs) != 1:
+        raise ValueError("exactly one YAML document is required")
+    d = docs[0]
+    _only(d, ["apiVersion", "kind", "metadata", "spec"], "patch")
+    if d.get("apiVersion") != "apps/v1" or d.get("kind") != "Deployment":
+        raise ValueError("only apps/v1 Deployment is allowed")
+    _only(d.get("metadata"), ["name"], "metadata")
+    if service not in NODES or d["metadata"].get("name") != name_of(service):
+        raise ValueError("patch does not target the suspected service")
+    spec = d.get("spec")
+    _only(spec, ["replicas", "template"], "spec")
+    if not spec:
+        raise ValueError("empty spec")
+    if "replicas" in spec:
+        if type(spec["replicas"]) is not int:
+            raise ValueError("replicas must be an integer")
+        _within(spec["replicas"], "replicas")
+    if "template" in spec:
+        _only(spec["template"], ["spec"], "template")
+        _only(spec["template"].get("spec"), ["containers"], "template.spec")
+        containers = spec["template"]["spec"].get("containers")
+        if not isinstance(containers, list) or len(containers) != 1:
+            raise ValueError("exactly one container is allowed")
+        c = containers[0]
+        _only(c, ["name", "resources"], "container")
+        if c.get("name") != name_of(service):
+            raise ValueError("wrong container name")
+        _only(c.get("resources"), ["limits", "requests"], "resources")
+        for values in c["resources"].values():
+            _only(values, ["cpu", "memory"], "resources")
+            for key, value in values.items():
+                kind = "cpu_m" if key == "cpu" else "memory_mi"
+                _within(_quantity(value, kind), kind)
+    return d
+
+
+def apply(text, service, approved=False, runner=subprocess.run):
+    """Without approval: nothing changes (server-side dry run if kubectl is enabled)."""
+    validate(text, service)
+    if os.environ.get("KUBEOPS_KUBECTL") != "1":
+        return {"applied": False, "detail": "kubectl disabled (set KUBEOPS_KUBECTL=1)"}
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False, encoding="utf-8") as f:
+        f.write(text)
+    command = ["kubectl", "patch", "deployment", name_of(service), "--patch-file", f.name]
+    if not approved:
+        command.append("--dry-run=server")
+    try:
+        done = runner(command, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"applied": False, "detail": f"kubectl failed: {exc}"}
+    finally:
+        os.unlink(f.name)
+    return {"applied": approved and done.returncode == 0,
+            "detail": (done.stdout or done.stderr).strip()}
+=== kubeops\llm.py
+"""Remediation text generators. Choose with KUBEOPS_LLM = template | api | local."""
+import json
+import os
+import urllib.request
+
+from kubeops.patch import CURRENT, template_patch
+
+PLAYBOOK = {
+    "cpu": ("Relieve CPU saturation on {s}", ["Check CPU limits and throttling for {s}",
+            "Scale out {s} or raise its CPU limit", "Verify that latency returns to baseline"]),
+    "latency": ("Reduce response time of {s}", ["Inspect slow operations and dependencies of {s}",
+                "Check connection pools and timeouts", "Verify p90 latency after the change"]),
+    "errors": ("Stop failing requests in {s}", ["Read the exception traces of {s}",
+               "Roll back the latest deployment of {s} if errors started with it",
+               "Verify that the error rate drops"]),
+}
+
+
+def build_prompt(summary):
+    public = {k: v for k, v in summary.items() if k != "candidates"}
+    return ("You are an SRE assistant. Reply with JSON only, with keys \"action\" (string), "
+            "\"steps\" (list of strings), \"rationale\" (string) and \"patch_yaml\" (string).\n"
+            "patch_yaml is a Kubernetes apps/v1 Deployment strategic merge patch for the suspect, "
+            "named in lowercase, that may only set spec.replicas and the cpu/memory resources of "
+            "the container of the same name. Use an empty string if no resource change helps.\n"
+            "Never invent certainty figures. Prefer reversible steps.\n"
+            f"Current settings: {json.dumps(CURRENT)}\n"
+            f"Incident: {json.dumps(public)}")
+
+
+def parse_reply(text):
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise ValueError("no JSON object in model reply")
+    reply = json.loads(text[start:end + 1])
+    if not isinstance(reply.get("action"), str) or not isinstance(reply.get("steps"), list):
+        raise ValueError("reply lacks 'action' or 'steps'")
+    return reply
+
+
+def template(summary):
+    """Offline fallback. This is a fixed playbook, NOT a language model."""
+    action, steps = PLAYBOOK[summary["dominant_symptom"]]
+    s = summary["suspect"]
+    return {"action": action.format(s=s), "steps": [x.format(s=s) for x in steps],
+            "rationale": f"Dominant symptom on {s}: {summary['dominant_symptom']}.",
+            "patch_yaml": template_patch(s, summary["dominant_symptom"])}
+
+
+def api(summary):
+    """Any OpenAI-compatible endpoint (OpenAI, Groq, Ollama, vLLM...)."""
+    url = os.environ.get("KUBEOPS_API_URL", "http://localhost:11434/v1").rstrip("/")
+    body = {"model": os.environ["KUBEOPS_MODEL"], "temperature": 0,
+            "messages": [{"role": "user", "content": build_prompt(summary)}]}
+    headers = {"Content-Type": "application/json"}
+    if os.environ.get("KUBEOPS_API_KEY"):
+        headers["Authorization"] = f"Bearer {os.environ['KUBEOPS_API_KEY']}"
+    req = urllib.request.Request(url + "/chat/completions", json.dumps(body).encode(), headers)
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return parse_reply(json.load(r)["choices"][0]["message"]["content"])
+
+
+_local = None
+
+
+def local(summary):
+    """Base model + QLoRA adapter produced by finetune/train_qlora.py."""
+    global _local
+    if _local is None:
+        from peft import AutoPeftModelForCausalLM
+        from transformers import AutoTokenizer
+        path = os.environ.get("KUBEOPS_ADAPTER", "finetune/adapter")
+        _local = (AutoPeftModelForCausalLM.from_pretrained(path, device_map="auto"),
+                  AutoTokenizer.from_pretrained(path))
+    model, tok = _local
+    ids = tok(build_prompt(summary) + "\nAnswer: ", return_tensors="pt").to(model.device)
+    out = model.generate(**ids, max_new_tokens=500, do_sample=False,
+                         pad_token_id=tok.eos_token_id)
+    return parse_reply(tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True))
+
+
+BACKENDS = {"template": template, "api": api, "local": local}
+=== kubeops\rag.py
+"""GraphRAG-lite: past incidents in Qdrant, searched around the suspect in the call graph.
+
+The knowledge base is SIMULATED. Replace it with real resolved incidents
+(same JSON fields) through KUBEOPS_KB=path/to/incidents.json.
+Text is embedded with fastembed (meaning); falls back to a hashing vectorizer (words).
+"""
+import json
+import logging
+import os
+import random
+
+import networkx as nx
+from qdrant_client import QdrantClient, models
+from sklearn.feature_extraction.text import HashingVectorizer
+
+from common.graph import EDGES, NODES
+
+CALL_GRAPH = nx.DiGraph(EDGES)
+DIM = 256
+_vectorizer = HashingVectorizer(n_features=DIM, alternate_sign=False)
+
+FIXES = {"cpu": "raised the CPU limit and added one replica",
+         "latency": "added one replica and reviewed connection pools",
+         "errors": "rolled back the latest deployment"}
+
+
+def hash_embed(texts):
+    return _vectorizer.transform(texts).toarray().tolist()
+
+
+def load_embedder():
+    """Returns (function texts -> vectors, "semantic" or "words")."""
+    if os.environ.get("KUBEOPS_EMBED") != "hash":
+        try:
+            from fastembed import TextEmbedding
+            model = TextEmbedding("BAAI/bge-small-en-v1.5")
+            return (lambda texts: [v.tolist() for v in model.embed(texts)]), "semantic"
+        except Exception as exc:
+            logging.warning("semantic embeddings unavailable, matching words only: %s", exc)
+    return hash_embed, "words"
+
+
+def describe(service, symptom, description=""):
+    return f"service {service} symptom {symptom}. {description}".strip()
+
+
+def simulated_incidents():
+    rng = random.Random(0)
+    return [{"id": f"KB{i:03d}", "service": s, "symptom": y, "resolution": FIXES[y],
+             "minutes_to_fix": rng.randint(8, 90)}
+            for i, (s, y) in enumerate((s, y) for s in NODES for y in FIXES)]
+
+
+class KnowledgeBase:
+    def __init__(self):
+        path = os.environ.get("KUBEOPS_KB")
+        if path:
+            with open(path, encoding="utf-8") as f:
+                self.incidents = json.load(f)
+        else:
+            self.incidents = simulated_incidents()
+        url = os.environ.get("QDRANT_URL")
+        self.client = (QdrantClient(url=url, api_key=os.environ.get("QDRANT_API_KEY"))
+                       if url else QdrantClient(":memory:"))
+        if self.client.collection_exists("incidents"):
+            self.client.delete_collection("incidents")
+        self.embed, self.embedding = load_embedder()
+        vectors = self.embed([describe(i["service"], i["symptom"], i.get("description", ""))
+                              for i in self.incidents])
+        self.client.create_collection("incidents", vectors_config=models.VectorParams(
+            size=len(vectors[0]), distance=models.Distance.COSINE))
+        self.client.upsert("incidents", [models.PointStruct(
+            id=n, vector=v, payload=i)
+            for n, (i, v) in enumerate(zip(self.incidents, vectors))])
+
+    def search(self, service, symptom, k=3):
+        near = [service, *CALL_GRAPH.predecessors(service), *CALL_GRAPH.successors(service)]
+        only_near = models.Filter(must=[models.FieldCondition(
+            key="service", match=models.MatchAny(any=near))])
+        hits = self.client.query_points("incidents", query=self.embed([describe(service, symptom)])[0],
+                                        query_filter=only_near, limit=k).points
+        return [{**h.payload, "similarity": round(h.score, 3)} for h in hits]
+
+
+_kb = None
+
+
+def knowledge_base():
+    global _kb
+    if _kb is None:
+        _kb = KnowledgeBase()
+    return _kb
+
+
+def export_to_neo4j(incidents, driver=None):
+    """Writes the call graph and past incidents to Neo4j (NEO4J_URI/USER/PASSWORD)."""
+    if driver is None:
+        from neo4j import GraphDatabase
+        driver = GraphDatabase.driver(os.environ["NEO4J_URI"], auth=(
+            os.environ.get("NEO4J_USER", "neo4j"), os.environ["NEO4J_PASSWORD"]))
+    with driver.session() as session:
+        for a, b in EDGES:
+            session.run("MERGE (a:Service {name:$a}) MERGE (b:Service {name:$b}) "
+                        "MERGE (a)-[:CALLS]->(b)", a=a, b=b)
+        for i in incidents:
+            session.run("MERGE (s:Service {name:$service}) MERGE (i:Incident {id:$id}) "
+                        "SET i.symptom=$symptom, i.resolution=$resolution MERGE (i)-[:AFFECTED]->(s)",
+                        service=i["service"], id=i["id"], symptom=i["symptom"],
+                        resolution=i["resolution"])
+
+
+if __name__ == "__main__":
+    export_to_neo4j(simulated_incidents())
+    print("exported to Neo4j")
+=== gnn\predict.py
+import sys, json
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+import numpy as np, torch
+from torch_geometric.data import Data
+from common.graph import NODES, FEATURES, edge_index
+from gnn.dataset import normalize
+from gnn.model import RootCauseGNN
+
+HERE = Path(__file__).resolve().parent
+_state = {}
+
+def _load(model_dir):
+    key = str(model_dir)
+    if key not in _state:
+        model = RootCauseGNN()
+        model.load_state_dict(torch.load(Path(model_dir) / "model.pt"))
+        model.eval()
+        with open(Path(model_dir) / "conformal.json") as f:
+            _state[key] = (model, json.load(f))
+    return _state[key]
+
+def predict_root_cause(metrics, alpha=0.05, model_dir=HERE):
+    """metrics : dict plat {"Frontend_cpu": ..., "Frontend_latency": ..., "Frontend_error": ...}
+    Retourne (service le plus probable, sa probabilite, ensemble de prediction conforme)."""
+    model, cfg = _load(model_dir)
+    x = np.array([[metrics[f"{n}_{f}"] for f in FEATURES] for n in NODES], dtype=np.float32)[None]
+    x = normalize(x)[0]
+    data = Data(x=torch.tensor(x), edge_index=edge_index())
+    with torch.no_grad():
+        logp = torch.log_softmax(model(data).double(), dim=1)[0].numpy()
+    best = int(np.argmax(logp))
+    ensemble = [NODES[i] for i in range(len(NODES)) if -logp[i] <= cfg[str(alpha)]]
+    return NODES[best], float(np.exp(logp[best])), ensemble
+
+def needs_human(ensemble):
+    """Escalade vers un humain si l'ensemble n'a pas exactement un seul service."""
+    return len(ensemble) != 1
+
+if __name__ == "__main__":
+    import pandas as pd
+    df = pd.read_csv("data/mini_incidents.csv")
+    row = df.iloc[0].to_dict()
+    service, p, ens = predict_root_cause(row)
+    print("Vraie cause :", row["Root_Cause"])
+    print("Prediction  :", service, f"{p:.1%}", "| ensemble :", ens, "| humain :", needs_human(ens))
+    normal = {f"{n}_cpu": 40.0 for n in NODES}
+    normal.update({f"{n}_latency": 20.0 for n in NODES})
+    normal.update({f"{n}_error": 0.1 for n in NODES})
+    service, p, ens = predict_root_cause(normal)
+    print("Systeme sain :", service, f"{p:.1%}", "| ensemble :", ens, "| humain :", needs_human(ens))
+=== common\graph.py
+import torch
+
+NODES = ["Frontend", "APIGateway", "Auth", "Payment", "Database"]
+IDX = {n: i for i, n in enumerate(NODES)}
+EDGES = [("Frontend", "APIGateway"), ("APIGateway", "Auth"),
+         ("APIGateway", "Payment"), ("Auth", "Database"), ("Payment", "Database")]
+FEATURES = ["cpu", "latency", "error"]
+
+def columns():
+    return [f"{n}_{f}" for n in NODES for f in FEATURES]
+
+def edge_index(undirected=True):
+    src = [IDX[a] for a, b in EDGES]
+    dst = [IDX[b] for a, b in EDGES]
+    if undirected:
+        src, dst = src + dst, dst + src
+    return torch.tensor([src, dst], dtype=torch.long)
+=== app.py
+"""Tableau de bord KubeOps-AI : python run.py, puis python app.py"""
+import html
+import inspect
+import os
+import json
+from datetime import datetime
+from pathlib import Path
+
+import gradio as gr
+import numpy as np
+import pandas as pd
+import torch
+from torch_geometric.data import Data
+
+from common.graph import EDGES, FEATURES, NODES, edge_index
+from gnn.dataset import normalize
+from gnn.predict import _load, needs_human, predict_root_cause
+from kubeops import agents, costs, patch
+from kubeops.graph import behavior_graph, flat_metrics
+from kubeops.ingest import load_events
+from kubeops.pipeline import analyze
+from assistant import DEFAULT_Q, ask_stream, build_context
+from ollama_status import pick_model, status_html
+from report_pdf import build_pdf
+
+ROOT = Path(__file__).resolve().parent
+RESULTS = ROOT / "results"
+if not (RESULTS / "model.pt").exists():
+    raise SystemExit("Lancez d'abord `python run.py`.")
+EVENTS = load_events(ROOT / "data/raw")
+APP = agents.build()
+TEST_IDS = list(pd.read_csv(RESULTS / "incidents.csv")["scenario_id"])[:200]
+ALPHA = 0.01
+# L'agent Codeur utilise Ollama (repli automatique sur le gabarit si Ollama est absent)
+os.environ.setdefault("KUBEOPS_LLM", "api")
+MODEL_NAME, MODELS = pick_model(os.environ.get("KUBEOPS_MODEL", "llama3.1:8b"))
+os.environ["KUBEOPS_MODEL"] = MODEL_NAME
+print("Ollama :", ("modèle " + MODEL_NAME) if MODELS is not None else "injoignable")
+esc = html.escape
+
+
+def _auto(iid):
+    g = behavior_graph(EVENTS[EVENTS["incident_id"] == iid])
+    return not needs_human(predict_root_cause(flat_metrics(g), alpha=ALPHA, model_dir=RESULTS)[2])
+
+
+print("Classement des incidents...")
+CHOICES = [(f"{i}  -  " + ("correctif possible" if _auto(i) else "avis humain"), i) for i in TEST_IDS]
+print(sum("correctif" in c[0] for c in CHOICES), "incidents sur", len(CHOICES), "donnent un correctif")
+
+CSS = """
+.gradio-container {max-width: 1320px !important; margin: 0 auto !important; background: #f5f7fa !important;}
+footer {display: none !important;}
+.top {display: flex; justify-content: space-between; align-items: center; padding: 6px 4px 14px;
+      border-bottom: 1px solid #dde3ea; margin-bottom: 8px; flex-wrap: wrap; gap: 12px;}
+.top h1 {margin: 0; font-size: 24px; font-weight: 600; color: #0f172a; letter-spacing: -0.01em;}
+.top p {margin: 2px 0 0; color: #64748b; font-size: 14px;}
+.pill {display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+       background: #fff; border: 1px solid #cbd5e1; color: #334155; margin-left: 8px;}
+.pill.warn {background: #fffbeb; border-color: #fcd34d; color: #92400e;}
+.card {background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; height: 100%;}
+.card h4 {margin: 0 0 4px; font-size: 15px; font-weight: 600; color: #0f172a;}
+.card .sub {margin: 0 0 12px; font-size: 13px; color: #64748b;}
+.kpis {display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;}
+.kpi {background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px;}
+.kpi .l {font-size: 13px; color: #64748b;}
+.kpi .v {font-size: 24px; font-weight: 600; color: #0f172a; margin-top: 4px;}
+.kpi .d {font-size: 12.5px; color: #64748b; margin-top: 2px;}
+.kpi.ok {border-left: 5px solid #10b981;} .kpi.human {border-left: 5px solid #f59e0b;}
+.kpi.idle {border-left: 5px solid #cbd5e1;}
+.banner {border-radius: 12px; padding: 14px 20px; font-size: 15px; border: 1px solid;}
+.banner.ok {background: #ecfdf5; border-color: #a7f3d0; color: #064e3b;}
+.banner.human {background: #fffbeb; border-color: #fde68a; color: #78350f;}
+.banner.idle {background: #fff; border-color: #e2e8f0; color: #64748b;}
+table.h {width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 14px;}
+table.h th {text-align: center; font-weight: 600; color: #475569; padding: 6px; background: transparent !important;}
+table.h td {text-align: center; padding: 12px 6px; border-radius: 8px; border: none !important;
+            font-variant-numeric: tabular-nums;}
+table.h td.s {text-align: left; font-family: 'IBM Plex Mono', monospace; background: #f1f5f9 !important; color: #0f172a;}
+table.h td.s.sus {background: #ffedd5 !important; font-weight: 600; box-shadow: inset 4px 0 0 #f97316;}
+.leg {font-size: 12.5px; color: #64748b; margin-top: 8px;}
+.rep {color: #0f172a; font-family: 'IBM Plex Sans', sans-serif; line-height: 1.55;}
+.rep h2 {font-size: 22px; margin: 0 0 4px;} .rep h3 {font-size: 16px; margin: 26px 0 8px;}
+.rep pre {background: #f1f5f9; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; white-space: pre-wrap;}
+.rep table.t {border-collapse: collapse; width: 100%; font-size: 14px;}
+.rep table.t th, .rep table.t td {border-bottom: 1px solid #e2e8f0; padding: 8px 10px; text-align: left;}
+.rep .meta {color: #64748b; font-size: 13px;}
+.rep .warn {background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 14px; font-size: 13.5px;}
+.tag {display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600;}
+.tag.up {background: #ffedd5; color: #9a3412;} .tag.down {background: #dbeafe; color: #1e40af;}
+.tag.keep {background: #dcfce7; color: #166534;}
+.bar {display: flex; align-items: center; gap: 10px;}
+.bar i {display: block; height: 8px; border-radius: 4px; background: #0369a1;}
+button.primary {font-weight: 600 !important;}
+"""
+JS = "() => { document.body.classList.remove('dark'); }"
+
+
+def mix(t, a, b):
+    t = max(0.0, min(1.0, t))
+    return "#%02x%02x%02x" % tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def probabilities(graph):
+    model, _ = _load(RESULTS)
+    m = flat_metrics(graph)
+    x = np.array([[m[f"{n}_{f}"] for f in FEATURES] for n in NODES], dtype=np.float32)[None]
+    data = Data(x=torch.tensor(normalize(x)[0]), edge_index=edge_index())
+    with torch.no_grad():
+        p = torch.softmax(model(data).double(), dim=1)[0].numpy()
+    return {n: float(p[i]) for i, n in enumerate(NODES)}
+
+
+def topo_svg(p, ens):
+    pos = {"Frontend": (75, 135), "APIGateway": (240, 135), "Auth": (410, 62),
+           "Payment": (410, 208), "Database": (565, 135)}
+    top = max(p.values()) or 1
+    s = ('<svg viewBox="0 0 640 270" width="100%" role="img" aria-label="Graphe des services" '
+         'style="font-family:IBM Plex Sans,sans-serif"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" '
+         'refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/>'
+         '</marker></defs>')
+    for a, b in EDGES:
+        (ax, ay), (bx, by) = pos[a], pos[b]
+        s += (f'<line x1="{ax + 56}" y1="{ay}" x2="{bx - 58}" y2="{by}" stroke="#94a3b8" '
+              f'stroke-width="1.6" marker-end="url(#ar)"/>')
+    for n, (x, y) in pos.items():
+        inside = n in ens
+        s += (f'<rect x="{x - 55}" y="{y - 24}" width="110" height="48" rx="10" '
+              f'fill="{mix(p[n] / top, (241, 245, 249), (251, 146, 60))}" '
+              f'stroke="{"#c2410c" if inside else "#cbd5e1"}" stroke-width="{3 if inside else 1.5}"/>'
+              f'<text x="{x}" y="{y - 3}" text-anchor="middle" font-size="13" font-weight="600" '
+              f'fill="#0f172a">{esc(n)}</text><text x="{x}" y="{y + 14}" text-anchor="middle" '
+              f'font-size="11.5" fill="#334155">{p[n] * 100:.1f} %</text>')
+    return s + "</svg>"
+
+
+def prob_svg(p, ens):
+    rows = sorted(p.items(), key=lambda kv: -kv[1])
+    s = ('<svg viewBox="0 0 560 %d" width="100%%" role="img" aria-label="Probabilités par service" '
+         'style="font-family:IBM Plex Sans,sans-serif">' % (len(rows) * 42 + 6))
+    for i, (n, v) in enumerate(rows):
+        y = i * 42 + 6
+        inside = n in ens
+        s += (f'<text x="0" y="{y + 20}" font-size="13.5" fill="#0f172a">{esc(n)}</text>'
+              f'<rect x="100" y="{y + 6}" width="300" height="18" rx="4" fill="#f1f5f9"/>'
+              f'<rect x="100" y="{y + 6}" width="{max(2, 300 * v):.0f}" height="18" rx="4" '
+              f'fill="{"#f97316" if inside else "#94a3b8"}"/>'
+              f'<text x="410" y="{y + 20}" font-size="13" fill="#334155">{v * 100:.1f} %</text>')
+        if inside:
+            s += (f'<rect x="470" y="{y + 4}" width="86" height="22" rx="11" fill="#ffedd5"/>'
+                  f'<text x="513" y="{y + 19}" text-anchor="middle" font-size="12" font-weight="600" '
+                  f'fill="#9a3412">ensemble</text>')
+    return s + "</svg>"
+
+
+def heat_html(graph, ens):
+    cols = [("cpu", "CPU %"), ("latency", "Latence ms"), ("error", "Erreurs /10"), ("memory", "RAM %")]
+    peak = {c: max(float(graph.nodes[n][c]) for n in NODES) or 1.0 for c, _ in cols}
+    out = "<table class='h'><tr><th></th>" + "".join(f"<th>{l}</th>" for _, l in cols) + "</tr>"
+    for n in NODES:
+        out += f"<tr><td class='s{' sus' if n in ens else ''}'>{esc(n)}</td>"
+        for c, _ in cols:
+            v = float(graph.nodes[n][c])
+            t = v / peak[c]
+            out += (f"<td style='background:{mix(t, (248, 250, 252), (3, 105, 161))};"
+                    f"color:{'#fff' if t > .55 else '#0f172a'}'>{v:.1f}</td>")
+        out += "</tr>"
+    return (out + "</table><div class='leg'>Plus la case est foncée, plus la valeur est élevée par rapport "
+            "aux autres services. La RAM est affichée mais n'est pas utilisée par le GNN.</div>")
+
+
+def kpi_html(iid, best, p, ens):
+    human = needs_human(ens)
+    cls = "human" if human else "ok"
+    decision = "Avis humain" if human else "Automatique"
+    detail = ("Ensemble de %d services" % len(ens)) if human else "Un seul service retenu"
+    cause = "Indéterminée" if human else ens[0]
+    return (f"<div class='kpis'>"
+            f"<div class='kpi {cls}'><div class='l'>Décision</div><div class='v'>{decision}</div>"
+            f"<div class='d'>{detail}</div></div>"
+            f"<div class='kpi'><div class='l'>Cause probable</div><div class='v'>{esc(cause)}</div>"
+            f"<div class='d'>Service le plus suspect : {esc(best)} ({p[best] * 100:.1f} %)</div></div>"
+            f"<div class='kpi'><div class='l'>Services à vérifier</div><div class='v'>{len(ens)} / {len(NODES)}</div>"
+            f"<div class='d'>Niveau de sécurité {int((1 - ALPHA) * 100)} %</div></div>"
+            f"<div class='kpi'><div class='l'>Incident</div><div class='v'>{esc(iid)}</div>"
+            f"<div class='d'>Données simulées</div></div></div>")
+
+
+IDLE_KPI = ("<div class='kpis'>" + "".join(
+    f"<div class='kpi idle'><div class='l'>{l}</div><div class='v'>—</div></div>"
+    for l in ["Décision", "Cause probable", "Services à vérifier", "Incident"]) + "</div>")
+IDLE_CARD = "<div class='card'><h4>En attente</h4><p class='sub'>Choisissez un incident puis cliquez sur Diagnostiquer.</p></div>"
+
+
+from ui_kit import (CSS, IDLE_CARD, IDLE_KPI, JS, header_html, heat_html, kpi_html,
+                    pipeline_html, prob_svg, topo_svg)
+
+PIPE_STATE = [None]
+
+
+def card(title, sub, body):
+    return f"<div class='card'><h4>{title}</h4><p class='sub'>{sub}</p>{body}</div>"
+
+
+def report_body(iid, p, ens, graph, rem, past, review):
+    human = needs_human(ens)
+    verdict = ("Avis humain requis : le modèle hésite entre " + ", ".join(ens) if ens else
+               "Avis humain requis : aucun service ne passe le seuil") if human else \
+        "Cause racine probable : " + ens[0]
+    yaml_text = str(rem.get("patch_yaml") or "Aucun correctif proposé.")
+    warn = ("Données, incidents passés et configuration des services simulés. Le niveau conforme "
+            f"{int((1 - ALPHA) * 100)} % est une couverture moyenne, pas la probabilité que ce correctif soit bon. "
+            "Tout correctif doit être validé par un humain avant application.")
+    return (f"<div class='rep'><h2>Rapport d'incident {esc(iid)}</h2>"
+            f"<div class='meta'>Généré le {datetime.now():%d/%m/%Y à %H:%M} par KubeOps-AI</div>"
+            f"<h3>Conclusion</h3><p><b>{esc(verdict)}</b></p>"
+            f"<h3>Graphe des services</h3>{topo_svg(p, ens)}"
+            f"<h3>Probabilités du GNN</h3>{prob_svg(p, ens)}"
+            f"<h3>Métriques observées</h3>{heat_html(graph, ens)}"
+            f"<h3>Correctif proposé (YAML)</h3><pre>{esc(yaml_text)}</pre>"
+            f"<h3>Revue de sécurité</h3><pre>{esc(json.dumps(review, indent=2))}</pre>"
+            f"<h3>Réponse complète de l'agent Codeur</h3><pre>{esc(json.dumps(rem, indent=2))}</pre>"
+            f"<h3>Incidents passés similaires (simulés)</h3><pre>{esc(json.dumps(past, indent=2))}</pre>"
+            f"<h3>Limites</h3><div class='warn'>{esc(warn)}</div></div>")
+
+
+def _diagnose(iid):
+    graph = behavior_graph(EVENTS[EVENTS["incident_id"] == iid])
+    best, _, ens = predict_root_cause(flat_metrics(graph), alpha=ALPHA, model_dir=RESULTS)
+    p = probabilities(graph)
+    report = analyze(APP, iid, graph, best, ens)
+    rem, past, review = report["remediation"], report["past_incidents"], report["review"]
+    text = str(rem.get("patch_yaml") or "")
+    body = report_body(iid, p, ens, graph, rem, past, review)
+    path = build_pdf(RESULTS / f"rapport_{iid}.pdf", iid, p, ens,
+                     {n: {k: float(v) for k, v in graph.nodes[n].items()} for n in NODES},
+                     rem, past, review, ALPHA,
+                     extra={"results": RESULTS, "costs": costs.recommend(EVENTS),
+                            "model": os.environ.get("KUBEOPS_MODEL", "")})
+    human = needs_human(ens)
+    banner = ("<div class='banner human'>Le système n'est pas assez sûr : une personne doit trancher.</div>" if human
+              else f"<div class='banner ok'>Un correctif a été préparé pour <b>{esc(ens[0])}</b>.</div>")
+    PIPE_STATE[0] = dict(ens=ens, rem=rem, past=past, review=review)
+    return (kpi_html(iid, best, p, ens, ALPHA) + banner,
+            card("Graphe des services", "Couleur = niveau de suspicion. Contour orange = service à vérifier.",
+                 topo_svg(p, ens, graph)),
+            card("Niveau de suspicion par service", "Part de soupçon portée par chaque service.", prob_svg(p, ens)),
+            card("Métriques par service", "Ce qui a été mesuré pour cet incident.", heat_html(graph, ens)),
+            json.dumps(rem, indent=2), json.dumps(past, indent=2), text or "# Aucun correctif : le système n'est pas assez sûr, avis humain requis.",
+            json.dumps(review, indent=2),
+            {"service": None if human else ens[0], "patch": text}, body, str(path))
+
+
+def diagnose(iid):
+    out = _diagnose(iid)
+    return out + (pipeline_html('done', PIPE_STATE[0], os.environ.get('KUBEOPS_MODEL', '')),)
+
+
+GEN = [0]  # numéro de la dernière demande : les réponses plus anciennes s'arrêtent d'elles-mêmes
+
+
+def suggest(iid, question=""):
+    GEN[0] += 1
+    mine = GEN[0]
+    graph = behavior_graph(EVENTS[EVENTS["incident_id"] == iid])
+    _, _, ens = predict_root_cause(flat_metrics(graph), alpha=ALPHA, model_dir=RESULTS)
+    ctx = build_context(iid, probabilities(graph), ens,
+                        {n: {k: float(v) for k, v in graph.nodes[n].items()} for n in NODES}, EDGES, ALPHA)
+    yield "*L'assistant analyse l'incident...*"
+    for text in ask_stream(ctx, question):
+        if GEN[0] != mine:
+            return
+        yield text
+
+
+def auto_suggest(iid):
+    yield from suggest(iid, "")
+
+
+def refresh_status():
+    global MODEL_NAME, MODELS
+    MODEL_NAME, MODELS = pick_model(os.environ.get("KUBEOPS_MODEL", "llama3.1:8b"))
+    os.environ["KUBEOPS_MODEL"] = MODEL_NAME
+    return status_html(MODEL_NAME, MODELS)
+
+
+CHAT_GEN = [0]  # une nouvelle demande arrête la réponse précédente
+CHAT_KW = {"type": "messages"} if "type" in inspect.signature(gr.Chatbot.__init__).parameters else {}
+
+
+def _txt(content):
+    if isinstance(content, list):
+        return " ".join(str(p.get("text", "")) if isinstance(p, dict) else str(p) for p in content)
+    return str(content)
+
+
+def _chat_context(iid):
+    graph = behavior_graph(EVENTS[EVENTS["incident_id"] == iid])
+    _, _, ens = predict_root_cause(flat_metrics(graph), alpha=ALPHA, model_dir=RESULTS)
+    return build_context(iid, probabilities(graph), ens,
+                         {n: {k: float(v) for k, v in graph.nodes[n].items()} for n in NODES}, EDGES, ALPHA)
+
+
+def chat_auto(iid):
+    CHAT_GEN[0] += 1
+    mine = CHAT_GEN[0]
+    msgs = [{"role": "assistant", "content": "*L'assistant analyse l'incident...*"}]
+    yield msgs
+    for text in ask_stream(_chat_context(iid), ""):
+        if CHAT_GEN[0] != mine:
+            return
+        msgs[0] = {"role": "assistant", "content": text}
+        yield msgs
+
+
+def chat_ask(iid, question, history):
+    question = (question or "").strip()
+    history = [dict(m) for m in (history or [])]
+    if not question:
+        yield history, ""
+        return
+    CHAT_GEN[0] += 1
+    mine = CHAT_GEN[0]
+    past = "\n".join(("Utilisateur : " if m["role"] == "user" else "Assistant : ") + _txt(m["content"])
+                     for m in history)[-3000:]
+    history += [{"role": "user", "content": question}, {"role": "assistant", "content": "*L'assistant réfléchit...*"}]
+    yield history, ""
+    ctx = _chat_context(iid) + ("\n\nCONVERSATION PRÉCÉDENTE (pour le suivi) :\n" + past if past else "")
+    for text in ask_stream(ctx, question):
+        if CHAT_GEN[0] != mine:
+            return
+        history[-1] = {"role": "assistant", "content": text}
+        yield history, ""
+
+
+def approve(current):
+    if not current or not current["service"] or not current["patch"]:
+        return "Aucun correctif à appliquer."
+    try:
+        return json.dumps(patch.apply(current["patch"], current["service"], approved=True), indent=2)
+    except ValueError as exc:
+        return f"Refusé : {exc}"
+
+
+def costs_html():
+    rows = costs.recommend(EVENTS)
+    top = max(r["cpu_p95"] for r in rows) or 1
+    cls = {"scale up": "up", "scale down": "down", "keep": "keep"}
+    lab = {"scale up": "Ajouter", "scale down": "Réduire", "keep": "Garder"}
+    body = "<table class='rep t'><tr><th>Service</th><th>CPU p95</th><th>Réplicas</th><th>Conseil</th></tr>"
+    for r in rows:
+        body += (f"<tr><td>{esc(r['service'])}</td><td><div class='bar'><i style='width:{r['cpu_p95'] / top * 160:.0f}px'>"
+                 f"</i>{r['cpu_p95']} %</div></td><td>{r['current_replicas']} → {r['suggested_replicas']}</td>"
+                 f"<td><span class='tag {cls[r['advice']]}'>{lab[r['advice']]}</span></td></tr>")
+    return card("Dimensionnement conseillé", "Calculé sur tous les incidents. Conseil seulement : pas d'auto-scaling.",
+                body + "</table>")
+
+
+theme = gr.themes.Base(primary_hue="cyan", neutral_hue="slate",
+                       font=[gr.themes.GoogleFont("Inter"), "sans-serif"],
+                       font_mono=[gr.themes.GoogleFont("JetBrains Mono"), "monospace"], radius_size="lg")
+STYLE = {"theme": theme, "css": CSS, "js": JS}
+IN_BLOCKS = "theme" in inspect.signature(gr.Blocks.__init__).parameters
+CHIP_Q = ["Pourquoi cette cause racine ?", "Quels sont les risques du correctif ?", "Que vérifier en premier ?"]
+
+with gr.Blocks(title="KubeOps-AI", **(STYLE if IN_BLOCKS else {})) as demo:
+    gr.HTML(header_html(ALPHA))
+    with gr.Row(equal_height=False):
+        with gr.Column(scale=1, min_width=300, elem_classes="side"):
+            gr.HTML("<div class='side-title'>Incident à analyser</div>")
+            incident = gr.Dropdown(CHOICES, value=TEST_IDS[0], show_label=False, container=False)
+            button = gr.Button("Lancer le diagnostic", variant="primary", elem_classes="go")
+            gr.HTML("<div class='side-title'>Cycle des agents</div>")
+            pipe = gr.HTML(pipeline_html("idle"))
+            gr.HTML("<div class='side-title'>Agent Llama</div>")
+            status_box = gr.HTML(status_html(MODEL_NAME, MODELS))
+        with gr.Column(scale=3, min_width=520):
+            summary = gr.HTML(IDLE_KPI)
+            with gr.Tabs():
+                with gr.Tab("Vue d'ensemble"):
+                    with gr.Row(equal_height=True):
+                        topo = gr.HTML(IDLE_CARD)
+                        probs = gr.HTML(IDLE_CARD)
+                    heat = gr.HTML(IDLE_CARD)
+                with gr.Tab("Assistant"):
+                    chat = gr.Chatbot(value=[], height=500, show_label=False,
+                                      placeholder="Les suggestions de l'assistant apparaissent ici après le diagnostic.",
+                                      **CHAT_KW)
+                    with gr.Row():
+                        chips = [gr.Button(q, size="sm", elem_classes="chip") for q in CHIP_Q]
+                    with gr.Row(equal_height=True):
+                        question = gr.Textbox(show_label=False, lines=1, max_lines=8, scale=5,
+                                              placeholder="Posez une question (Entrée pour envoyer, Maj+Entrée pour un retour à la ligne)")
+                        ask_btn = gr.Button("Envoyer", variant="primary", scale=1)
+                with gr.Tab("Correctif"):
+                    yaml_box = gr.Code(label="Correctif proposé (YAML)", language="yaml")
+                    ok = gr.Button("Approuver et appliquer", variant="secondary")
+                    outcome = gr.Textbox(label="Résultat", interactive=False)
+                with gr.Tab("Analyse technique"):
+                    with gr.Tabs():
+                        with gr.Tab("Revue de sécurité"):
+                            review = gr.Code(label="Garde-fou", language="json")
+                        with gr.Tab("Réponse de l'agent"):
+                            fix = gr.Code(label="Proposition", language="json")
+                        with gr.Tab("Incidents similaires"):
+                            past = gr.Code(label="Incidents passés (simulés)", language="json")
+                with gr.Tab("Rapport"):
+                    gr.Markdown("Un rapport PDF est généré à chaque diagnostic, à partager avec les équipes métiers.")
+                    report_file = gr.File(label="Rapport PDF", interactive=False)
+                    report = gr.HTML("<div class='card'><p class='sub'>Lancez un diagnostic pour générer le rapport.</p></div>")
+                with gr.Tab("Coûts"):
+                    gr.HTML(costs_html())
+    current = gr.State()
+    incident.change(lambda _: (None, "", pipeline_html("idle")), incident, [current, outcome, pipe])
+    button.click(lambda: pipeline_html("run"), None, pipe, queue=False)
+    button.click(diagnose, incident, [summary, topo, probs, heat, fix, past, yaml_box, review, current,
+                                      report, report_file, pipe])
+    ok.click(approve, current, outcome)
+    button.click(refresh_status, None, status_box).then(chat_auto, incident, chat, concurrency_limit=None)
+    demo.load(refresh_status, None, status_box)
+    ask_btn.click(chat_ask, [incident, question, chat], [chat, question], concurrency_limit=None)
+    question.submit(chat_ask, [incident, question, chat], [chat, question], concurrency_limit=None)
+    for chip, text in zip(chips, CHIP_Q):
+        chip.click(chat_ask, [incident, gr.State(text), chat], [chat, question], concurrency_limit=None)
+
+if __name__ == "__main__":
+    demo.launch(**({} if IN_BLOCKS else STYLE))
+=== DIFF
+diff --git a/kubeops/rag.py b/kubeops/rag.py
+index 8709e54..439f2c8 100644
+--- a/kubeops/rag.py
++++ b/kubeops/rag.py
+@@ -2,9 +2,10 @@
+ 
+ The knowledge base is SIMULATED. Replace it with real resolved incidents
+ (same JSON fields) through KUBEOPS_KB=path/to/incidents.json.
+-Text is embedded with a hashing vectorizer: it matches words, not meaning.
++Text is embedded with fastembed (meaning); falls back to a hashing vectorizer (words).
+ """
+ import json
++import logging
+ import os
+ import random
+ 
+@@ -23,12 +24,24 @@ FIXES = {"cpu": "raised the CPU limit and added one replica",
+          "errors": "rolled back the latest deployment"}
+ 
+ 
+-def embed(text):
+-    return _vectorizer.transform([text]).toarray()[0].tolist()
++def hash_embed(texts):
++    return _vectorizer.transform(texts).toarray().tolist()
+ 
+ 
+-def describe(service, symptom):
+-    return f"service {service} symptom {symptom}"
++def load_embedder():
++    """Returns (function texts -> vectors, "semantic" or "words")."""
++    if os.environ.get("KUBEOPS_EMBED") != "hash":
++        try:
++            from fastembed import TextEmbedding
++            model = TextEmbedding("BAAI/bge-small-en-v1.5")
++            return (lambda texts: [v.tolist() for v in model.embed(texts)]), "semantic"
++        except Exception as exc:
++            logging.warning("semantic embeddings unavailable, matching words only: %s", exc)
++    return hash_embed, "words"
++
++
++def describe(service, symptom, description=""):
++    return f"service {service} symptom {symptom}. {description}".strip()
+ 
+ 
+ def simulated_incidents():
+@@ -51,17 +64,20 @@ class KnowledgeBase:
+                        if url else QdrantClient(":memory:"))
+         if self.client.collection_exists("incidents"):
+             self.client.delete_collection("incidents")
++        self.embed, self.embedding = load_embedder()
++        vectors = self.embed([describe(i["service"], i["symptom"], i.get("description", ""))
++                              for i in self.incidents])
+         self.client.create_collection("incidents", vectors_config=models.VectorParams(
+-            size=DIM, distance=models.Distance.COSINE))
++            size=len(vectors[0]), distance=models.Distance.COSINE))
+         self.client.upsert("incidents", [models.PointStruct(
+-            id=n, vector=embed(describe(i["service"], i["symptom"])), payload=i)
+-            for n, i in enumerate(self.incidents)])
++            id=n, vector=v, payload=i)
++            for n, (i, v) in enumerate(zip(self.incidents, vectors))])
+ 
+     def search(self, service, symptom, k=3):
+         near = [service, *CALL_GRAPH.predecessors(service), *CALL_GRAPH.successors(service)]
+         only_near = models.Filter(must=[models.FieldCondition(
+             key="service", match=models.MatchAny(any=near))])
+-        hits = self.client.query_points("incidents", query=embed(describe(service, symptom)),
++        hits = self.client.query_points("incidents", query=self.embed([describe(service, symptom)])[0],
+                                         query_filter=only_near, limit=k).points
+         return [{**h.payload, "similarity": round(h.score, 3)} for h in hits]
+ 
+diff --git a/requirements.txt b/requirements.txt
+index bac7dce..9624687 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -12,3 +12,4 @@ pyyaml
+ gradio
+ 
+ reportlab
++fastembed

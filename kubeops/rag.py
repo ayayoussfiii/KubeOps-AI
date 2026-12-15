@@ -2,9 +2,10 @@
 
 The knowledge base is SIMULATED. Replace it with real resolved incidents
 (same JSON fields) through KUBEOPS_KB=path/to/incidents.json.
-Text is embedded with a hashing vectorizer: it matches words, not meaning.
+Text is embedded with fastembed (meaning); falls back to a hashing vectorizer (words).
 """
 import json
+import logging
 import os
 import random
 
@@ -23,12 +24,24 @@ FIXES = {"cpu": "raised the CPU limit and added one replica",
          "errors": "rolled back the latest deployment"}
 
 
-def embed(text):
-    return _vectorizer.transform([text]).toarray()[0].tolist()
+def hash_embed(texts):
+    return _vectorizer.transform(texts).toarray().tolist()
 
 
-def describe(service, symptom):
-    return f"service {service} symptom {symptom}"
+def load_embedder():
+    """Returns (function texts -> vectors, "semantic" or "words")."""
+    if os.environ.get("KUBEOPS_EMBED") != "hash":
+        try:
+            from fastembed import TextEmbedding
+            model = TextEmbedding("BAAI/bge-small-en-v1.5")
+            return (lambda texts: [v.tolist() for v in model.embed(texts)]), "semantic"
+        except Exception as exc:
+            logging.warning("semantic embeddings unavailable, matching words only: %s", exc)
+    return hash_embed, "words"
+
+
+def describe(service, symptom, description=""):
+    return f"service {service} symptom {symptom}. {description}".strip()
 
 
 def simulated_incidents():
@@ -51,17 +64,20 @@ class KnowledgeBase:
                        if url else QdrantClient(":memory:"))
         if self.client.collection_exists("incidents"):
             self.client.delete_collection("incidents")
+        self.embed, self.embedding = load_embedder()
+        vectors = self.embed([describe(i["service"], i["symptom"], i.get("description", ""))
+                              for i in self.incidents])
         self.client.create_collection("incidents", vectors_config=models.VectorParams(
-            size=DIM, distance=models.Distance.COSINE))
+            size=len(vectors[0]), distance=models.Distance.COSINE))
         self.client.upsert("incidents", [models.PointStruct(
-            id=n, vector=embed(describe(i["service"], i["symptom"])), payload=i)
-            for n, i in enumerate(self.incidents)])
+            id=n, vector=v, payload=i)
+            for n, (i, v) in enumerate(zip(self.incidents, vectors))])
 
     def search(self, service, symptom, k=3):
         near = [service, *CALL_GRAPH.predecessors(service), *CALL_GRAPH.successors(service)]
         only_near = models.Filter(must=[models.FieldCondition(
             key="service", match=models.MatchAny(any=near))])
-        hits = self.client.query_points("incidents", query=embed(describe(service, symptom)),
+        hits = self.client.query_points("incidents", query=self.embed([describe(service, symptom)])[0],
                                         query_filter=only_near, limit=k).points
         return [{**h.payload, "similarity": round(h.score, 3)} for h in hits]
 

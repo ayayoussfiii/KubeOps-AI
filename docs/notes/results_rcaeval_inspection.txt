@@ -1,0 +1,1226 @@
+
+================================================================================
+SCENARIO : re2ob_checkoutservice_cpu_1
+================================================================================
+Injection time : 1705354566
+
+--- logs.parquet ---
+Dimensions : (171322, 3)
+Colonnes : ['timestamp', 'container_name', 'message']
+
+Types :
+timestamp          Int64
+container_name    string
+message           string
+
+Premières lignes :
+ timestamp  container_name                       message
+1705353846 currencyservice conversion request successful
+1705353846 currencyservice conversion request successful
+1705353846        frontend               request started
+
+Valeurs manquantes :
+timestamp         0
+container_name    0
+message           0
+
+--- metrics.parquet ---
+Dimensions : (1441, 73)
+Colonnes : ['time', 'adservice_cpu', 'cartservice_cpu', 'checkoutservice_cpu', 'currencyservice_cpu', 'emailservice_cpu', 'frontend_cpu', 'paymentservice_cpu', 'productcatalogservice_cpu', 'recommendationservice_cpu', 'redis_cpu', 'shippingservice_cpu', 'adservice_mem', 'cartservice_mem', 'checkoutservice_mem', 'currencyservice_mem', 'emailservice_mem', 'frontend_mem', 'paymentservice_mem', 'productcatalogservice_mem', 'recommendationservice_mem', 'redis_mem', 'shippingservice_mem', 'adservice_diskio', 'emailservice_diskio', 'recommendationservice_diskio', 'redis_diskio', 'adservice_socket', 'cartservice_socket', 'checkoutservice_socket', 'currencyservice_socket', 'emailservice_socket', 'frontend_socket', 'paymentservice_socket', 'productcatalogservice_socket', 'recommendationservice_socket', 'redis_socket', 'shippingservice_socket', 'adservice_workload', 'cartservice_workload', 'checkoutservice_workload', 'currencyservice_workload', 'emailservice_workload', 'frontend_workload', 'frontend-external_workload', 'paymentservice_workload', 'productcatalogservice_workload', 'recommendationservice_workload', 'shippingservice_workload', 'currencyservice_error', 'frontend_error', 'frontend-external_error', 'productcatalogservice_error', 'adservice_latency-50', 'cartservice_latency-50', 'checkoutservice_latency-50', 'currencyservice_latency-50', 'emailservice_latency-50', 'frontend_latency-50', 'paymentservice_latency-50', 'productcatalogservice_latency-50', 'recommendationservice_latency-50', 'shippingservice_latency-50', 'adservice_latency-90', 'cartservice_latency-90', 'checkoutservice_latency-90', 'currencyservice_latency-90', 'emailservice_latency-90', 'frontend_latency-90', 'paymentservice_latency-90', 'productcatalogservice_latency-90', 'recommendationservice_latency-90', 'shippingservice_latency-90']
+
+Types :
+time                                  int64
+adservice_cpu                       float64
+cartservice_cpu                     float64
+checkoutservice_cpu                 float64
+currencyservice_cpu                 float64
+emailservice_cpu                    float64
+frontend_cpu                        float64
+paymentservice_cpu                  float64
+productcatalogservice_cpu           float64
+recommendationservice_cpu           float64
+redis_cpu                           float64
+shippingservice_cpu                 float64
+adservice_mem                       float64
+cartservice_mem                     float64
+checkoutservice_mem                 float64
+currencyservice_mem                 float64
+emailservice_mem                    float64
+frontend_mem                        float64
+paymentservice_mem                  float64
+productcatalogservice_mem           float64
+recommendationservice_mem           float64
+redis_mem                           float64
+shippingservice_mem                 float64
+adservice_diskio                    float64
+emailservice_diskio                 float64
+recommendationservice_diskio        float64
+redis_diskio                        float64
+adservice_socket                    float64
+cartservice_socket                  float64
+checkoutservice_socket              float64
+currencyservice_socket              float64
+emailservice_socket                 float64
+frontend_socket                     float64
+paymentservice_socket               float64
+productcatalogservice_socket        float64
+recommendationservice_socket        float64
+redis_socket                        float64
+shippingservice_socket              float64
+adservice_workload                  float64
+cartservice_workload                float64
+checkoutservice_workload            float64
+currencyservice_workload            float64
+emailservice_workload               float64
+frontend_workload                   float64
+frontend-external_workload          float64
+paymentservice_workload             float64
+productcatalogservice_workload      float64
+recommendationservice_workload      float64
+shippingservice_workload            float64
+currencyservice_error               float64
+frontend_error                      float64
+frontend-external_error             float64
+productcatalogservice_error         float64
+adservice_latency-50                float64
+cartservice_latency-50              float64
+checkoutservice_latency-50          float64
+currencyservice_latency-50          float64
+emailservice_latency-50             float64
+frontend_latency-50                 float64
+paymentservice_latency-50           float64
+productcatalogservice_latency-50    float64
+recommendationservice_latency-50    float64
+shippingservice_latency-50          float64
+adservice_latency-90                float64
+cartservice_latency-90              float64
+checkoutservice_latency-90          float64
+currencyservice_latency-90          float64
+emailservice_latency-90             float64
+frontend_latency-90                 float64
+paymentservice_latency-90           float64
+productcatalogservice_latency-90    float64
+recommendationservice_latency-90    float64
+shippingservice_latency-90          float64
+
+Premières lignes :
+      time  adservice_cpu  cartservice_cpu  checkoutservice_cpu  currencyservice_cpu  emailservice_cpu  frontend_cpu  paymentservice_cpu  productcatalogservice_cpu  recommendationservice_cpu  redis_cpu  shippingservice_cpu  adservice_mem  cartservice_mem  checkoutservice_mem  currencyservice_mem  emailservice_mem  frontend_mem  paymentservice_mem  productcatalogservice_mem  recommendationservice_mem  redis_mem  shippingservice_mem  adservice_diskio  emailservice_diskio  recommendationservice_diskio  redis_diskio  adservice_socket  cartservice_socket  checkoutservice_socket  currencyservice_socket  emailservice_socket  frontend_socket  paymentservice_socket  productcatalogservice_socket  recommendationservice_socket  redis_socket  shippingservice_socket  adservice_workload  cartservice_workload  checkoutservice_workload  currencyservice_workload  emailservice_workload  frontend_workload  frontend-external_workload  paymentservice_workload  productcatalogservice_workload  recommendationservice_workload  shippingservice_workload  currencyservice_error  frontend_error  frontend-external_error  productcatalogservice_error  adservice_latency-50  cartservice_latency-50  checkoutservice_latency-50  currencyservice_latency-50  emailservice_latency-50  frontend_latency-50  paymentservice_latency-50  productcatalogservice_latency-50  recommendationservice_latency-50  shippingservice_latency-50  adservice_latency-90  cartservice_latency-90  checkoutservice_latency-90  currencyservice_latency-90  emailservice_latency-90  frontend_latency-90  paymentservice_latency-90  productcatalogservice_latency-90  recommendationservice_latency-90  shippingservice_latency-90
+1705353846       0.685023         2.216467             0.215886            19.035876          0.279166      6.724489             0.52931                   2.636831                   2.474853   0.281538             0.144406    111521792.0       43528192.0           11702272.0           40288256.0        43175936.0    16592896.0          38535168.0                 10289152.0                 45064192.0  3014656.0            8818688.0       75387.65932                  0.0                           0.0  41276.452805               4.0                 4.0                     9.0                     4.0                  3.0             30.0                    3.0                           4.0                           4.0           4.0                     3.0              14.000                26.467                       0.8                      90.4                  1.133             14.133                        13.4                    0.933                         143.000                          18.200                     7.867                    0.0           0.133                      0.2                          0.0              0.002971                0.003218                    0.243182                    0.066209                    0.003             0.201323                   0.004833                          0.002032                          0.007496                    0.002753              0.004604                0.004993                    0.850000                    0.110638                   0.0046             0.819737                   0.008955                          0.004418                          0.009670                    0.004576
+1705353847       0.685023         2.216467             0.380058            19.035876          0.279166      6.724489             0.52931                   2.636858                   2.474853   0.281538             0.141128    111521792.0       43528192.0           11706368.0           40288256.0        43175936.0    16592896.0          38535168.0                 10289152.0                 45064192.0  3014656.0            8818688.0       75387.65932                  0.0                           0.0  41276.452805               4.0                 4.0                     9.0                     4.0                  3.0             30.0                    3.0                           4.0                           4.0           4.0                     3.0              14.267                25.133                       1.0                      82.8                  1.133             14.133                        12.0                    0.933                         142.333                          18.133                     7.333                    0.0           0.133                      0.0                          0.0              0.002969                0.003270                    0.299999                    0.066256                    0.003             0.206971                   0.004833                          0.002057                          0.007500                    0.002757              0.004594                0.006015                    0.899999                    0.099482                   0.0046             0.823697                   0.008955                          0.004423                          0.009672                    0.004576
+1705353848       0.582707         2.216467             0.380058            19.035876          0.279166      6.724489             0.52931                   2.584059                   2.474853   0.281538             0.137850    111521792.0       43528192.0           11706368.0           40288256.0        43175936.0    16592896.0          38535168.0                 10289152.0                 45064192.0  3014656.0            8818688.0       64127.67476                  0.0                           0.0  41276.452805               4.0                 4.0                     9.0                     4.0                  3.0             30.0                    3.0                           4.0                           4.0           4.0                     3.0              14.267                25.133                       1.0                      82.8                  1.133             14.133                        12.0                    1.133                         142.333                          18.133                     7.333                    0.0           0.133                      0.0                          0.0              0.002969                0.003270                    0.299999                    0.066256                    0.003             0.206971                   0.004158                          0.002057                          0.007500                    0.002757              0.004594                0.006015                    0.899999                    0.099482                   0.0046             0.823697                   0.008636                          0.004423                          0.009672                    0.004576
+
+Valeurs manquantes :
+time                                0
+adservice_cpu                       0
+cartservice_cpu                     0
+checkoutservice_cpu                 0
+currencyservice_cpu                 0
+emailservice_cpu                    0
+frontend_cpu                        0
+paymentservice_cpu                  0
+productcatalogservice_cpu           0
+recommendationservice_cpu           1
+redis_cpu                           1
+shippingservice_cpu                 0
+adservice_mem                       0
+cartservice_mem                     0
+checkoutservice_mem                 0
+currencyservice_mem                 0
+emailservice_mem                    0
+frontend_mem                        0
+paymentservice_mem                  0
+productcatalogservice_mem           0
+recommendationservice_mem           0
+redis_mem                           0
+shippingservice_mem                 0
+adservice_diskio                    0
+emailservice_diskio                 0
+recommendationservice_diskio        1
+redis_diskio                        1
+adservice_socket                    0
+cartservice_socket                  0
+checkoutservice_socket              0
+currencyservice_socket              0
+emailservice_socket                 0
+frontend_socket                     0
+paymentservice_socket               0
+productcatalogservice_socket        0
+recommendationservice_socket        0
+redis_socket                        0
+shippingservice_socket              0
+adservice_workload                  0
+cartservice_workload                0
+checkoutservice_workload            0
+currencyservice_workload            0
+emailservice_workload               0
+frontend_workload                   0
+frontend-external_workload          0
+paymentservice_workload             0
+productcatalogservice_workload      0
+recommendationservice_workload      0
+shippingservice_workload            0
+currencyservice_error               0
+frontend_error                      0
+frontend-external_error             0
+productcatalogservice_error         0
+adservice_latency-50                0
+cartservice_latency-50              0
+checkoutservice_latency-50          0
+currencyservice_latency-50          0
+emailservice_latency-50             0
+frontend_latency-50                 0
+paymentservice_latency-50           0
+productcatalogservice_latency-50    0
+recommendationservice_latency-50    0
+shippingservice_latency-50          0
+adservice_latency-90                0
+cartservice_latency-90              0
+checkoutservice_latency-90          0
+currencyservice_latency-90          0
+emailservice_latency-90             0
+frontend_latency-90                 0
+paymentservice_latency-90           0
+productcatalogservice_latency-90    0
+recommendationservice_latency-90    0
+shippingservice_latency-90          0
+
+--- traces.parquet ---
+Dimensions : (391997, 11)
+Colonnes : ['time', 'traceID', 'spanID', 'serviceName', 'methodName', 'operationName', 'parentSpanID', 'startTimeMillis', 'startTime', 'duration', 'statusCode']
+
+Types :
+time               string
+traceID            string
+spanID             string
+serviceName        string
+methodName         string
+operationName      string
+parentSpanID       string
+startTimeMillis     Int64
+startTime           Int64
+duration            Int64
+statusCode          Int64
+
+Premières lignes :
+ time                          traceID           spanID     serviceName methodName                            operationName     parentSpanID  startTimeMillis        startTime  duration  statusCode
+21:24 46d5d1e1fc25a09db4a81d4d105cee3d de79080386c4c5c3 currencyservice    Convert grpc.hipstershop.CurrencyService/Convert 433c41ba31b519dd    1705353846065 1705353846065999       186           0
+21:24 46d5d1e1fc25a09db4a81d4d105cee3d 433c41ba31b519dd frontendservice    Convert      hipstershop.CurrencyService/Convert 6de46372468bc931    1705353846065 1705353846065431      4133           0
+21:24 46d5d1e1fc25a09db4a81d4d105cee3d 28de2c1a557175ec frontendservice    Convert      hipstershop.CurrencyService/Convert 6de46372468bc931    1705353846069 1705353846069657      3587           0
+
+Valeurs manquantes :
+time                   0
+traceID                0
+spanID                 0
+serviceName            0
+methodName         18374
+operationName          0
+parentSpanID       23968
+startTimeMillis        0
+startTime              0
+duration               0
+statusCode         18374
+
+================================================================================
+SCENARIO : re2ss_carts_cpu_1
+================================================================================
+Injection time : 1705596179
+
+--- logs.parquet ---
+Dimensions : (86592, 3)
+Colonnes : ['timestamp', 'container_name', 'message']
+
+Types :
+timestamp          Int64
+container_name    string
+message           string
+
+Premières lignes :
+ timestamp container_name                                                                                                                            message
+1705595459      catalogue    ts=2024-01-18T16:30:59Z caller=logging.go:36 method=List tags= order=id pageNum=1 pageSize=10 result=9 err=null took=2.003432ms
+1705595459      front-end                                                                                                    GET /catalogue 200 6.159 ms - -
+1705595459      front-end Posting Address: {"number":"123","street":"123","city":"123","postcode":"123","country":"123","userID":"65a9523ad63d6a0001fb8410"}
+
+Valeurs manquantes :
+timestamp            0
+container_name       0
+message           1572
+
+--- metrics.parquet ---
+Dimensions : (1441, 76)
+Colonnes : ['time', 'carts_cpu', 'carts-db_cpu', 'catalogue_cpu', 'catalogue-db_cpu', 'front-end_cpu', 'orders_cpu', 'orders-db_cpu', 'payment_cpu', 'queue-master_cpu', 'rabbitmq_cpu', 'rabbitmq-exporter_cpu', 'session-db_cpu', 'shipping_cpu', 'user_cpu', 'user-db_cpu', 'carts_mem', 'carts-db_mem', 'catalogue_mem', 'catalogue-db_mem', 'front-end_mem', 'orders_mem', 'orders-db_mem', 'payment_mem', 'queue-master_mem', 'rabbitmq_mem', 'rabbitmq-exporter_mem', 'session-db_mem', 'shipping_mem', 'user_mem', 'user-db_mem', 'carts-db_diskio', 'catalogue-db_diskio', 'orders-db_diskio', 'queue-master_diskio', 'rabbitmq_diskio', 'session-db_diskio', 'user-db_diskio', 'carts_socket', 'carts-db_socket', 'catalogue_socket', 'catalogue-db_socket', 'front-end_socket', 'orders_socket', 'orders-db_socket', 'payment_socket', 'queue-master_socket', 'rabbitmq_socket', 'rabbitmq-exporter_socket', 'session-db_socket', 'shipping_socket', 'user_socket', 'user-db_socket', 'carts_workload', 'catalogue_workload', 'front-end_workload', 'orders_workload', 'payment_workload', 'shipping_workload', 'user_workload', 'front-end_error', 'orders_error', 'carts_latency-50', 'catalogue_latency-50', 'front-end_latency-50', 'orders_latency-50', 'payment_latency-50', 'shipping_latency-50', 'user_latency-50', 'carts_latency-90', 'catalogue_latency-90', 'front-end_latency-90', 'orders_latency-90', 'payment_latency-90', 'shipping_latency-90', 'user_latency-90']
+
+Types :
+time                          int64
+carts_cpu                   float64
+carts-db_cpu                float64
+catalogue_cpu               float64
+catalogue-db_cpu            float64
+front-end_cpu               float64
+orders_cpu                  float64
+orders-db_cpu               float64
+payment_cpu                 float64
+queue-master_cpu            float64
+rabbitmq_cpu                float64
+rabbitmq-exporter_cpu       float64
+session-db_cpu              float64
+shipping_cpu                float64
+user_cpu                    float64
+user-db_cpu                 float64
+carts_mem                   float64
+carts-db_mem                float64
+catalogue_mem               float64
+catalogue-db_mem            float64
+front-end_mem               float64
+orders_mem                  float64
+orders-db_mem               float64
+payment_mem                 float64
+queue-master_mem            float64
+rabbitmq_mem                float64
+rabbitmq-exporter_mem       float64
+session-db_mem              float64
+shipping_mem                float64
+user_mem                    float64
+user-db_mem                 float64
+carts-db_diskio             float64
+catalogue-db_diskio         float64
+orders-db_diskio            float64
+queue-master_diskio         float64
+rabbitmq_diskio             float64
+session-db_diskio           float64
+user-db_diskio              float64
+carts_socket                float64
+carts-db_socket             float64
+catalogue_socket            float64
+catalogue-db_socket         float64
+front-end_socket            float64
+orders_socket               float64
+orders-db_socket            float64
+payment_socket              float64
+queue-master_socket         float64
+rabbitmq_socket             float64
+rabbitmq-exporter_socket    float64
+session-db_socket           float64
+shipping_socket             float64
+user_socket                 float64
+user-db_socket              float64
+carts_workload              float64
+catalogue_workload          float64
+front-end_workload          float64
+orders_workload             float64
+payment_workload            float64
+shipping_workload           float64
+user_workload               float64
+front-end_error             float64
+orders_error                float64
+carts_latency-50            float64
+catalogue_latency-50        float64
+front-end_latency-50        float64
+orders_latency-50           float64
+payment_latency-50          float64
+shipping_latency-50         float64
+user_latency-50             float64
+carts_latency-90            float64
+catalogue_latency-90        float64
+front-end_latency-90        float64
+orders_latency-90           float64
+payment_latency-90          float64
+shipping_latency-90         float64
+user_latency-90             float64
+
+Premières lignes :
+      time  carts_cpu  carts-db_cpu  catalogue_cpu  catalogue-db_cpu  front-end_cpu  orders_cpu  orders-db_cpu  payment_cpu  queue-master_cpu  rabbitmq_cpu  rabbitmq-exporter_cpu  session-db_cpu  shipping_cpu  user_cpu  user-db_cpu   carts_mem  carts-db_mem  catalogue_mem  catalogue-db_mem  front-end_mem  orders_mem  orders-db_mem  payment_mem  queue-master_mem  rabbitmq_mem  rabbitmq-exporter_mem  session-db_mem  shipping_mem  user_mem  user-db_mem  carts-db_diskio  catalogue-db_diskio  orders-db_diskio  queue-master_diskio  rabbitmq_diskio  session-db_diskio  user-db_diskio  carts_socket  carts-db_socket  catalogue_socket  catalogue-db_socket  front-end_socket  orders_socket  orders-db_socket  payment_socket  queue-master_socket  rabbitmq_socket  rabbitmq-exporter_socket  session-db_socket  shipping_socket  user_socket  user-db_socket  carts_workload  catalogue_workload  front-end_workload  orders_workload  payment_workload  shipping_workload  user_workload  front-end_error  orders_error  carts_latency-50  catalogue_latency-50  front-end_latency-50  orders_latency-50  payment_latency-50  shipping_latency-50  user_latency-50  carts_latency-90  catalogue_latency-90  front-end_latency-90  orders_latency-90  payment_latency-90  shipping_latency-90  user_latency-90
+1705595459   1.163247      3.702944       0.170787          0.197159       4.500225    1.320988       0.369098     0.077473          0.422779      0.869034               0.000000        0.266085       0.42653  0.860839     0.973716 206544896.0    77918208.0      6311936.0       430735360.0     99430400.0 327647232.0     39723008.0    4222976.0       264904704.0   100208640.0              4575232.0       2871296.0   306020352.0 8011776.0   46338048.0     2.146385e+06                  0.0     901430.492725         46395.197372              0.0                0.0    1.110474e+06          10.0              6.0               6.0                  4.0               7.0           19.0               9.0             5.0                  3.0             11.0                       1.0                3.0              6.0         16.0             8.0           8.333               4.133                24.4            2.467               2.6              2.533         20.933              0.0           0.0          0.015728              0.003034               0.02978           0.033654            0.001966             0.003023         0.003369          0.027965              0.004662              0.069181           0.047346            0.004393             0.004641         0.006831
+1705595460   1.139643      3.702944       0.170787          0.197159       4.500225    1.320988       0.369098     0.077473          0.422779      0.833485               0.000000        0.266085       0.42653  0.860839     0.789367 206544896.0    77918208.0      6311936.0       430735360.0     99430400.0 327647232.0     39723008.0    4222976.0       264904704.0   100208640.0              4575232.0       2871296.0   306020352.0 8011776.0   46338048.0     2.146385e+06                  0.0     901430.492725         46395.197372              0.0                0.0    9.002335e+05          10.0              6.0               6.0                  4.0               7.0           19.0               9.0             5.0                  3.0             11.0                       1.0                3.0              6.0         16.0             8.0           8.333               4.133                24.4            2.467               2.6              2.533         19.467              0.0           0.0          0.015728              0.003034               0.02978           0.033654            0.001966             0.003023         0.003345          0.027965              0.004662              0.069181           0.047346            0.004393             0.004641         0.006631
+1705595461   1.116039      3.702944       0.170787          0.197159       4.543194    1.320988       0.369098     0.077473          0.413409      0.697602               0.000109        0.264724       0.42653  0.860839     0.773138 206544896.0    77918208.0      6311936.0       430735360.0     99430400.0 327647232.0     39723008.0    4222976.0       264642560.0   100208640.0              4575232.0       2998272.0   306020352.0 8011776.0   46338048.0     2.146385e+06                  0.0     901430.492725         35543.214162              0.0                0.0    8.817256e+05          10.0              6.0               6.0                  4.0               7.0           19.0               9.0             5.0                  3.0             11.0                       1.0                3.0              6.0         16.0             8.0           8.333               4.133                24.4            2.467               2.6              2.533         19.467              0.0           0.0          0.015728              0.003034               0.02978           0.033654            0.001966             0.003023         0.003345          0.027965              0.004662              0.069181           0.047346            0.004393             0.004641         0.006631
+
+Valeurs manquantes :
+time                        0
+carts_cpu                   0
+carts-db_cpu                0
+catalogue_cpu               0
+catalogue-db_cpu            2
+front-end_cpu               0
+orders_cpu                  0
+orders-db_cpu               0
+payment_cpu                 0
+queue-master_cpu            0
+rabbitmq_cpu                0
+rabbitmq-exporter_cpu       0
+session-db_cpu              0
+shipping_cpu                0
+user_cpu                    1
+user-db_cpu                 0
+carts_mem                   0
+carts-db_mem                0
+catalogue_mem               0
+catalogue-db_mem            0
+front-end_mem               0
+orders_mem                  0
+orders-db_mem               0
+payment_mem                 0
+queue-master_mem            0
+rabbitmq_mem                0
+rabbitmq-exporter_mem       0
+session-db_mem              0
+shipping_mem                0
+user_mem                    0
+user-db_mem                 0
+carts-db_diskio             0
+catalogue-db_diskio         2
+orders-db_diskio            0
+queue-master_diskio         0
+rabbitmq_diskio             0
+session-db_diskio           0
+user-db_diskio              0
+carts_socket                0
+carts-db_socket             0
+catalogue_socket            0
+catalogue-db_socket         0
+front-end_socket            0
+orders_socket               0
+orders-db_socket            0
+payment_socket              0
+queue-master_socket         0
+rabbitmq_socket             0
+rabbitmq-exporter_socket    0
+session-db_socket           0
+shipping_socket             0
+user_socket                 0
+user-db_socket              0
+carts_workload              0
+catalogue_workload          0
+front-end_workload          0
+orders_workload             0
+payment_workload            0
+shipping_workload           0
+user_workload               0
+front-end_error             0
+orders_error                0
+carts_latency-50            0
+catalogue_latency-50        0
+front-end_latency-50        0
+orders_latency-50           0
+payment_latency-50          0
+shipping_latency-50         0
+user_latency-50             0
+carts_latency-90            0
+catalogue_latency-90        0
+front-end_latency-90        0
+orders_latency-90           0
+payment_latency-90          0
+shipping_latency-90         0
+user_latency-90             0
+
+--- traces.parquet ---
+FICHIER ABSENT
+
+================================================================================
+SCENARIO : re2tt_ts-auth-service_cpu_2
+================================================================================
+Injection time : 1706023611
+
+--- logs.parquet ---
+Dimensions : (271919, 3)
+Colonnes : ['timestamp', 'container_name', 'message']
+
+Types :
+timestamp          Int64
+container_name    string
+message           string
+
+Premières lignes :
+ timestamp  container_name                                                                                                                                                                                                                                                                                                                                                message
+1706022891 ts-auth-service                                                                                                                                                                                                       2024-01-23 15:14:51.239  INFO 1 --- [io-12340-exec-2] auth.service.impl.TokenServiceImpl       : LOGIN USER :fdse_microservice __ 111111 __ null
+1706022891 ts-auth-service                                                                                                                                                                                      2024-01-23 15:14:51.239  INFO 1 --- [io-12340-exec-2] auth.security.UserDetailsServiceImpl     : UsernamePasswordAuthenticationToken  username :fdse_microservice
+1706022891 ts-auth-service 2024-01-23 15:14:51.453  INFO 1 --- [io-12340-exec-2] auth.service.impl.TokenServiceImpl       : eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmZHNlX21pY3Jvc2VydmljZSIsInJvbGVzIjpbIlJPTEVfVVNFUiJdLCJpZCI6IjRkMmE0NmM3LTcxY2ItNGNmMS1iNWJiLWI2ODQwNmQ5ZGE2ZiIsImlhdCI6MTcwNjAyMjg5MSwiZXhwIjoxNzA2MDI2NDkxfQ.uXbITPDNJNGaGBWds3KV0Awj6HT14kyuPPW8kPju6yIUSER TOKEN
+
+Valeurs manquantes :
+timestamp          0
+container_name     0
+message           16
+
+--- metrics.parquet ---
+Dimensions : (1441, 368)
+Colonnes : ['time', 'ts-admin-basic-info-service_cpu', 'ts-admin-order-service_cpu', 'ts-admin-route-service_cpu', 'ts-admin-travel-service_cpu', 'ts-admin-user-service_cpu', 'ts-assurance-mongo_cpu', 'ts-assurance-service_cpu', 'ts-auth-mongo_cpu', 'ts-auth-service_cpu', 'ts-avatar-service_cpu', 'ts-basic-service_cpu', 'ts-cancel-service_cpu', 'ts-config-mongo_cpu', 'ts-config-service_cpu', 'ts-consign-mongo_cpu', 'ts-consign-price-mongo_cpu', 'ts-consign-price-service_cpu', 'ts-consign-service_cpu', 'ts-contacts-mongo_cpu', 'ts-contacts-service_cpu', 'ts-execute-service_cpu', 'ts-food-map-mongo_cpu', 'ts-food-map-service_cpu', 'ts-food-mongo_cpu', 'ts-food-mysql_cpu', 'ts-food-service_cpu', 'ts-inside-payment-mongo_cpu', 'ts-inside-payment-service_cpu', 'ts-news-service_cpu', 'ts-notification-mongo_cpu', 'ts-notification-service_cpu', 'ts-order-mongo_cpu', 'ts-order-other-mongo_cpu', 'ts-order-other-service_cpu', 'ts-order-service_cpu', 'ts-payment-mongo_cpu', 'ts-payment-service_cpu', 'ts-preserve-mongo_cpu', 'ts-preserve-other-mongo_cpu', 'ts-preserve-other-service_cpu', 'ts-preserve-service_cpu', 'ts-price-mongo_cpu', 'ts-price-service_cpu', 'ts-rebook-service_cpu', 'ts-route-mongo_cpu', 'ts-route-plan-service_cpu', 'ts-route-service_cpu', 'ts-seat-service_cpu', 'ts-security-mongo_cpu', 'ts-security-service_cpu', 'ts-station-mongo_cpu', 'ts-station-service_cpu', 'ts-ticket-office-mongo_cpu', 'ts-ticket-office-service_cpu', 'ts-ticketinfo-service_cpu', 'ts-train-mongo_cpu', 'ts-train-service_cpu', 'ts-travel-mongo_cpu', 'ts-travel-plan-service_cpu', 'ts-travel-service_cpu', 'ts-travel2-mongo_cpu', 'ts-travel2-service_cpu', 'ts-ui-dashboard_cpu', 'ts-user-mongo_cpu', 'ts-user-service_cpu', 'ts-verification-code-service_cpu', 'ts-voucher-mysql_cpu', 'ts-voucher-service_cpu', 'ts-admin-basic-info-service_mem', 'ts-admin-order-service_mem', 'ts-admin-route-service_mem', 'ts-admin-travel-service_mem', 'ts-admin-user-service_mem', 'ts-assurance-mongo_mem', 'ts-assurance-service_mem', 'ts-auth-mongo_mem', 'ts-auth-service_mem', 'ts-avatar-service_mem', 'ts-basic-service_mem', 'ts-cancel-service_mem', 'ts-config-mongo_mem', 'ts-config-service_mem', 'ts-consign-mongo_mem', 'ts-consign-price-mongo_mem', 'ts-consign-price-service_mem', 'ts-consign-service_mem', 'ts-contacts-mongo_mem', 'ts-contacts-service_mem', 'ts-execute-service_mem', 'ts-food-map-mongo_mem', 'ts-food-map-service_mem', 'ts-food-mongo_mem', 'ts-food-mysql_mem', 'ts-food-service_mem', 'ts-inside-payment-mongo_mem', 'ts-inside-payment-service_mem', 'ts-news-service_mem', 'ts-notification-mongo_mem', 'ts-notification-service_mem', 'ts-order-mongo_mem', 'ts-order-other-mongo_mem', 'ts-order-other-service_mem', 'ts-order-service_mem', 'ts-payment-mongo_mem', 'ts-payment-service_mem', 'ts-preserve-mongo_mem', 'ts-preserve-other-mongo_mem', 'ts-preserve-other-service_mem', 'ts-preserve-service_mem', 'ts-price-mongo_mem', 'ts-price-service_mem', 'ts-rebook-service_mem', 'ts-route-mongo_mem', 'ts-route-plan-service_mem', 'ts-route-service_mem', 'ts-seat-service_mem', 'ts-security-mongo_mem', 'ts-security-service_mem', 'ts-station-mongo_mem', 'ts-station-service_mem', 'ts-ticket-office-mongo_mem', 'ts-ticket-office-service_mem', 'ts-ticketinfo-service_mem', 'ts-train-mongo_mem', 'ts-train-service_mem', 'ts-travel-mongo_mem', 'ts-travel-plan-service_mem', 'ts-travel-service_mem', 'ts-travel2-mongo_mem', 'ts-travel2-service_mem', 'ts-ui-dashboard_mem', 'ts-user-mongo_mem', 'ts-user-service_mem', 'ts-verification-code-service_mem', 'ts-voucher-mysql_mem', 'ts-voucher-service_mem', 'ts-admin-basic-info-service_diskio', 'ts-admin-order-service_diskio', 'ts-admin-route-service_diskio', 'ts-admin-travel-service_diskio', 'ts-admin-user-service_diskio', 'ts-assurance-mongo_diskio', 'ts-assurance-service_diskio', 'ts-auth-mongo_diskio', 'ts-auth-service_diskio', 'ts-avatar-service_diskio', 'ts-basic-service_diskio', 'ts-cancel-service_diskio', 'ts-config-mongo_diskio', 'ts-config-service_diskio', 'ts-consign-mongo_diskio', 'ts-consign-price-mongo_diskio', 'ts-consign-price-service_diskio', 'ts-consign-service_diskio', 'ts-contacts-mongo_diskio', 'ts-contacts-service_diskio', 'ts-execute-service_diskio', 'ts-food-map-mongo_diskio', 'ts-food-map-service_diskio', 'ts-food-mongo_diskio', 'ts-food-mysql_diskio', 'ts-food-service_diskio', 'ts-inside-payment-mongo_diskio', 'ts-inside-payment-service_diskio', 'ts-notification-mongo_diskio', 'ts-notification-service_diskio', 'ts-order-mongo_diskio', 'ts-order-other-mongo_diskio', 'ts-order-other-service_diskio', 'ts-order-service_diskio', 'ts-payment-mongo_diskio', 'ts-payment-service_diskio', 'ts-preserve-mongo_diskio', 'ts-preserve-other-mongo_diskio', 'ts-preserve-other-service_diskio', 'ts-preserve-service_diskio', 'ts-price-mongo_diskio', 'ts-price-service_diskio', 'ts-rebook-service_diskio', 'ts-route-mongo_diskio', 'ts-route-plan-service_diskio', 'ts-route-service_diskio', 'ts-seat-service_diskio', 'ts-security-mongo_diskio', 'ts-security-service_diskio', 'ts-station-mongo_diskio', 'ts-station-service_diskio', 'ts-ticket-office-mongo_diskio', 'ts-ticket-office-service_diskio', 'ts-ticketinfo-service_diskio', 'ts-train-mongo_diskio', 'ts-train-service_diskio', 'ts-travel-mongo_diskio', 'ts-travel-plan-service_diskio', 'ts-travel-service_diskio', 'ts-travel2-mongo_diskio', 'ts-travel2-service_diskio', 'ts-ui-dashboard_diskio', 'ts-user-mongo_diskio', 'ts-user-service_diskio', 'ts-verification-code-service_diskio', 'ts-voucher-mysql_diskio', 'ts-voucher-service_diskio', 'ts-admin-basic-info-service_socket', 'ts-admin-order-service_socket', 'ts-admin-route-service_socket', 'ts-admin-travel-service_socket', 'ts-admin-user-service_socket', 'ts-assurance-mongo_socket', 'ts-assurance-service_socket', 'ts-auth-mongo_socket', 'ts-auth-service_socket', 'ts-avatar-service_socket', 'ts-basic-service_socket', 'ts-cancel-service_socket', 'ts-config-mongo_socket', 'ts-config-service_socket', 'ts-consign-mongo_socket', 'ts-consign-price-mongo_socket', 'ts-consign-price-service_socket', 'ts-consign-service_socket', 'ts-contacts-mongo_socket', 'ts-contacts-service_socket', 'ts-execute-service_socket', 'ts-food-map-mongo_socket', 'ts-food-map-service_socket', 'ts-food-mongo_socket', 'ts-food-mysql_socket', 'ts-food-service_socket', 'ts-inside-payment-mongo_socket', 'ts-inside-payment-service_socket', 'ts-news-service_socket', 'ts-notification-mongo_socket', 'ts-notification-service_socket', 'ts-order-mongo_socket', 'ts-order-other-mongo_socket', 'ts-order-other-service_socket', 'ts-order-service_socket', 'ts-payment-mongo_socket', 'ts-payment-service_socket', 'ts-preserve-mongo_socket', 'ts-preserve-other-mongo_socket', 'ts-preserve-other-service_socket', 'ts-preserve-service_socket', 'ts-price-mongo_socket', 'ts-price-service_socket', 'ts-rebook-service_socket', 'ts-route-mongo_socket', 'ts-route-plan-service_socket', 'ts-route-service_socket', 'ts-seat-service_socket', 'ts-security-mongo_socket', 'ts-security-service_socket', 'ts-station-mongo_socket', 'ts-station-service_socket', 'ts-ticket-office-mongo_socket', 'ts-ticket-office-service_socket', 'ts-ticketinfo-service_socket', 'ts-train-mongo_socket', 'ts-train-service_socket', 'ts-travel-mongo_socket', 'ts-travel-plan-service_socket', 'ts-travel-service_socket', 'ts-travel2-mongo_socket', 'ts-travel2-service_socket', 'ts-ui-dashboard_socket', 'ts-user-mongo_socket', 'ts-user-service_socket', 'ts-verification-code-service_socket', 'ts-voucher-mysql_socket', 'ts-voucher-service_socket', 'ts-admin-basic-info-service_workload', 'ts-admin-travel-service_workload', 'ts-assurance-service_workload', 'ts-auth-service_workload', 'ts-basic-service_workload', 'ts-config-service_workload', 'ts-consign-price-service_workload', 'ts-consign-service_workload', 'ts-contacts-service_workload', 'ts-food-map-service_workload', 'ts-food-service_workload', 'ts-inside-payment-service_workload', 'ts-order-other-service_workload', 'ts-order-service_workload', 'ts-payment-service_workload', 'ts-preserve-other-service_workload', 'ts-preserve-service_workload', 'ts-price-service_workload', 'ts-route-service_workload', 'ts-seat-service_workload', 'ts-security-service_workload', 'ts-station-service_workload', 'ts-ticketinfo-service_workload', 'ts-train-service_workload', 'ts-travel-service_workload', 'ts-travel2-service_workload', 'ts-ui-dashboard_workload', 'ts-user-service_workload', 'ts-admin-travel-service_error', 'ts-assurance-service_error', 'ts-basic-service_error', 'ts-contacts-service_error', 'ts-order-other-service_error', 'ts-order-service_error', 'ts-preserve-service_error', 'ts-seat-service_error', 'ts-station-service_error', 'ts-ticketinfo-service_error', 'ts-travel-service_error', 'ts-ui-dashboard_error', 'ts-admin-basic-info-service_latency-50', 'ts-admin-travel-service_latency-50', 'ts-assurance-service_latency-50', 'ts-auth-service_latency-50', 'ts-basic-service_latency-50', 'ts-config-service_latency-50', 'ts-consign-price-service_latency-50', 'ts-consign-service_latency-50', 'ts-contacts-service_latency-50', 'ts-food-map-service_latency-50', 'ts-food-service_latency-50', 'ts-inside-payment-service_latency-50', 'ts-order-other-service_latency-50', 'ts-order-service_latency-50', 'ts-payment-service_latency-50', 'ts-preserve-other-service_latency-50', 'ts-preserve-service_latency-50', 'ts-price-service_latency-50', 'ts-route-service_latency-50', 'ts-seat-service_latency-50', 'ts-security-service_latency-50', 'ts-station-service_latency-50', 'ts-ticketinfo-service_latency-50', 'ts-train-service_latency-50', 'ts-travel-service_latency-50', 'ts-travel2-service_latency-50', 'ts-ui-dashboard_latency-50', 'ts-user-service_latency-50', 'ts-admin-basic-info-service_latency-90', 'ts-admin-travel-service_latency-90', 'ts-assurance-service_latency-90', 'ts-auth-service_latency-90', 'ts-basic-service_latency-90', 'ts-config-service_latency-90', 'ts-consign-price-service_latency-90', 'ts-consign-service_latency-90', 'ts-contacts-service_latency-90', 'ts-food-map-service_latency-90', 'ts-food-service_latency-90', 'ts-inside-payment-service_latency-90', 'ts-order-other-service_latency-90', 'ts-order-service_latency-90', 'ts-payment-service_latency-90', 'ts-preserve-other-service_latency-90', 'ts-preserve-service_latency-90', 'ts-price-service_latency-90', 'ts-route-service_latency-90', 'ts-seat-service_latency-90', 'ts-security-service_latency-90', 'ts-station-service_latency-90', 'ts-ticketinfo-service_latency-90', 'ts-train-service_latency-90', 'ts-travel-service_latency-90', 'ts-travel2-service_latency-90', 'ts-ui-dashboard_latency-90', 'ts-user-service_latency-90']
+
+Types :
+time                                        int64
+ts-admin-basic-info-service_cpu           float64
+ts-admin-order-service_cpu                float64
+ts-admin-route-service_cpu                float64
+ts-admin-travel-service_cpu               float64
+ts-admin-user-service_cpu                 float64
+ts-assurance-mongo_cpu                    float64
+ts-assurance-service_cpu                  float64
+ts-auth-mongo_cpu                         float64
+ts-auth-service_cpu                       float64
+ts-avatar-service_cpu                     float64
+ts-basic-service_cpu                      float64
+ts-cancel-service_cpu                     float64
+ts-config-mongo_cpu                       float64
+ts-config-service_cpu                     float64
+ts-consign-mongo_cpu                      float64
+ts-consign-price-mongo_cpu                float64
+ts-consign-price-service_cpu              float64
+ts-consign-service_cpu                    float64
+ts-contacts-mongo_cpu                     float64
+ts-contacts-service_cpu                   float64
+ts-execute-service_cpu                    float64
+ts-food-map-mongo_cpu                     float64
+ts-food-map-service_cpu                   float64
+ts-food-mongo_cpu                         float64
+ts-food-mysql_cpu                         float64
+ts-food-service_cpu                       float64
+ts-inside-payment-mongo_cpu               float64
+ts-inside-payment-service_cpu             float64
+ts-news-service_cpu                       float64
+ts-notification-mongo_cpu                 float64
+ts-notification-service_cpu               float64
+ts-order-mongo_cpu                        float64
+ts-order-other-mongo_cpu                  float64
+ts-order-other-service_cpu                float64
+ts-order-service_cpu                      float64
+ts-payment-mongo_cpu                      float64
+ts-payment-service_cpu                    float64
+ts-preserve-mongo_cpu                     float64
+ts-preserve-other-mongo_cpu               float64
+ts-preserve-other-service_cpu             float64
+ts-preserve-service_cpu                   float64
+ts-price-mongo_cpu                        float64
+ts-price-service_cpu                      float64
+ts-rebook-service_cpu                     float64
+ts-route-mongo_cpu                        float64
+ts-route-plan-service_cpu                 float64
+ts-route-service_cpu                      float64
+ts-seat-service_cpu                       float64
+ts-security-mongo_cpu                     float64
+ts-security-service_cpu                   float64
+ts-station-mongo_cpu                      float64
+ts-station-service_cpu                    float64
+ts-ticket-office-mongo_cpu                float64
+ts-ticket-office-service_cpu              float64
+ts-ticketinfo-service_cpu                 float64
+ts-train-mongo_cpu                        float64
+ts-train-service_cpu                      float64
+ts-travel-mongo_cpu                       float64
+ts-travel-plan-service_cpu                float64
+ts-travel-service_cpu                     float64
+ts-travel2-mongo_cpu                      float64
+ts-travel2-service_cpu                    float64
+ts-ui-dashboard_cpu                       float64
+ts-user-mongo_cpu                         float64
+ts-user-service_cpu                       float64
+ts-verification-code-service_cpu          float64
+ts-voucher-mysql_cpu                      float64
+ts-voucher-service_cpu                    float64
+ts-admin-basic-info-service_mem           float64
+ts-admin-order-service_mem                float64
+ts-admin-route-service_mem                float64
+ts-admin-travel-service_mem               float64
+ts-admin-user-service_mem                 float64
+ts-assurance-mongo_mem                    float64
+ts-assurance-service_mem                  float64
+ts-auth-mongo_mem                         float64
+ts-auth-service_mem                       float64
+ts-avatar-service_mem                     float64
+ts-basic-service_mem                      float64
+ts-cancel-service_mem                     float64
+ts-config-mongo_mem                       float64
+ts-config-service_mem                     float64
+ts-consign-mongo_mem                      float64
+ts-consign-price-mongo_mem                float64
+ts-consign-price-service_mem              float64
+ts-consign-service_mem                    float64
+ts-contacts-mongo_mem                     float64
+ts-contacts-service_mem                   float64
+ts-execute-service_mem                    float64
+ts-food-map-mongo_mem                     float64
+ts-food-map-service_mem                   float64
+ts-food-mongo_mem                         float64
+ts-food-mysql_mem                         float64
+ts-food-service_mem                       float64
+ts-inside-payment-mongo_mem               float64
+ts-inside-payment-service_mem             float64
+ts-news-service_mem                       float64
+ts-notification-mongo_mem                 float64
+ts-notification-service_mem               float64
+ts-order-mongo_mem                        float64
+ts-order-other-mongo_mem                  float64
+ts-order-other-service_mem                float64
+ts-order-service_mem                      float64
+ts-payment-mongo_mem                      float64
+ts-payment-service_mem                    float64
+ts-preserve-mongo_mem                     float64
+ts-preserve-other-mongo_mem               float64
+ts-preserve-other-service_mem             float64
+ts-preserve-service_mem                   float64
+ts-price-mongo_mem                        float64
+ts-price-service_mem                      float64
+ts-rebook-service_mem                     float64
+ts-route-mongo_mem                        float64
+ts-route-plan-service_mem                 float64
+ts-route-service_mem                      float64
+ts-seat-service_mem                       float64
+ts-security-mongo_mem                     float64
+ts-security-service_mem                   float64
+ts-station-mongo_mem                      float64
+ts-station-service_mem                    float64
+ts-ticket-office-mongo_mem                float64
+ts-ticket-office-service_mem              float64
+ts-ticketinfo-service_mem                 float64
+ts-train-mongo_mem                        float64
+ts-train-service_mem                      float64
+ts-travel-mongo_mem                       float64
+ts-travel-plan-service_mem                float64
+ts-travel-service_mem                     float64
+ts-travel2-mongo_mem                      float64
+ts-travel2-service_mem                    float64
+ts-ui-dashboard_mem                       float64
+ts-user-mongo_mem                         float64
+ts-user-service_mem                       float64
+ts-verification-code-service_mem          float64
+ts-voucher-mysql_mem                      float64
+ts-voucher-service_mem                    float64
+ts-admin-basic-info-service_diskio        float64
+ts-admin-order-service_diskio             float64
+ts-admin-route-service_diskio             float64
+ts-admin-travel-service_diskio            float64
+ts-admin-user-service_diskio              float64
+ts-assurance-mongo_diskio                 float64
+ts-assurance-service_diskio               float64
+ts-auth-mongo_diskio                      float64
+ts-auth-service_diskio                    float64
+ts-avatar-service_diskio                  float64
+ts-basic-service_diskio                   float64
+ts-cancel-service_diskio                  float64
+ts-config-mongo_diskio                    float64
+ts-config-service_diskio                  float64
+ts-consign-mongo_diskio                   float64
+ts-consign-price-mongo_diskio             float64
+ts-consign-price-service_diskio           float64
+ts-consign-service_diskio                 float64
+ts-contacts-mongo_diskio                  float64
+ts-contacts-service_diskio                float64
+ts-execute-service_diskio                 float64
+ts-food-map-mongo_diskio                  float64
+ts-food-map-service_diskio                float64
+ts-food-mongo_diskio                      float64
+ts-food-mysql_diskio                      float64
+ts-food-service_diskio                    float64
+ts-inside-payment-mongo_diskio            float64
+ts-inside-payment-service_diskio          float64
+ts-notification-mongo_diskio              float64
+ts-notification-service_diskio            float64
+ts-order-mongo_diskio                     float64
+ts-order-other-mongo_diskio               float64
+ts-order-other-service_diskio             float64
+ts-order-service_diskio                   float64
+ts-payment-mongo_diskio                   float64
+ts-payment-service_diskio                 float64
+ts-preserve-mongo_diskio                  float64
+ts-preserve-other-mongo_diskio            float64
+ts-preserve-other-service_diskio          float64
+ts-preserve-service_diskio                float64
+ts-price-mongo_diskio                     float64
+ts-price-service_diskio                   float64
+ts-rebook-service_diskio                  float64
+ts-route-mongo_diskio                     float64
+ts-route-plan-service_diskio              float64
+ts-route-service_diskio                   float64
+ts-seat-service_diskio                    float64
+ts-security-mongo_diskio                  float64
+ts-security-service_diskio                float64
+ts-station-mongo_diskio                   float64
+ts-station-service_diskio                 float64
+ts-ticket-office-mongo_diskio             float64
+ts-ticket-office-service_diskio           float64
+ts-ticketinfo-service_diskio              float64
+ts-train-mongo_diskio                     float64
+ts-train-service_diskio                   float64
+ts-travel-mongo_diskio                    float64
+ts-travel-plan-service_diskio             float64
+ts-travel-service_diskio                  float64
+ts-travel2-mongo_diskio                   float64
+ts-travel2-service_diskio                 float64
+ts-ui-dashboard_diskio                    float64
+ts-user-mongo_diskio                      float64
+ts-user-service_diskio                    float64
+ts-verification-code-service_diskio       float64
+ts-voucher-mysql_diskio                   float64
+ts-voucher-service_diskio                 float64
+ts-admin-basic-info-service_socket        float64
+ts-admin-order-service_socket             float64
+ts-admin-route-service_socket             float64
+ts-admin-travel-service_socket            float64
+ts-admin-user-service_socket              float64
+ts-assurance-mongo_socket                 float64
+ts-assurance-service_socket               float64
+ts-auth-mongo_socket                      float64
+ts-auth-service_socket                    float64
+ts-avatar-service_socket                  float64
+ts-basic-service_socket                   float64
+ts-cancel-service_socket                  float64
+ts-config-mongo_socket                    float64
+ts-config-service_socket                  float64
+ts-consign-mongo_socket                   float64
+ts-consign-price-mongo_socket             float64
+ts-consign-price-service_socket           float64
+ts-consign-service_socket                 float64
+ts-contacts-mongo_socket                  float64
+ts-contacts-service_socket                float64
+ts-execute-service_socket                 float64
+ts-food-map-mongo_socket                  float64
+ts-food-map-service_socket                float64
+ts-food-mongo_socket                      float64
+ts-food-mysql_socket                      float64
+ts-food-service_socket                    float64
+ts-inside-payment-mongo_socket            float64
+ts-inside-payment-service_socket          float64
+ts-news-service_socket                    float64
+ts-notification-mongo_socket              float64
+ts-notification-service_socket            float64
+ts-order-mongo_socket                     float64
+ts-order-other-mongo_socket               float64
+ts-order-other-service_socket             float64
+ts-order-service_socket                   float64
+ts-payment-mongo_socket                   float64
+ts-payment-service_socket                 float64
+ts-preserve-mongo_socket                  float64
+ts-preserve-other-mongo_socket            float64
+ts-preserve-other-service_socket          float64
+ts-preserve-service_socket                float64
+ts-price-mongo_socket                     float64
+ts-price-service_socket                   float64
+ts-rebook-service_socket                  float64
+ts-route-mongo_socket                     float64
+ts-route-plan-service_socket              float64
+ts-route-service_socket                   float64
+ts-seat-service_socket                    float64
+ts-security-mongo_socket                  float64
+ts-security-service_socket                float64
+ts-station-mongo_socket                   float64
+ts-station-service_socket                 float64
+ts-ticket-office-mongo_socket             float64
+ts-ticket-office-service_socket           float64
+ts-ticketinfo-service_socket              float64
+ts-train-mongo_socket                     float64
+ts-train-service_socket                   float64
+ts-travel-mongo_socket                    float64
+ts-travel-plan-service_socket             float64
+ts-travel-service_socket                  float64
+ts-travel2-mongo_socket                   float64
+ts-travel2-service_socket                 float64
+ts-ui-dashboard_socket                    float64
+ts-user-mongo_socket                      float64
+ts-user-service_socket                    float64
+ts-verification-code-service_socket       float64
+ts-voucher-mysql_socket                   float64
+ts-voucher-service_socket                 float64
+ts-admin-basic-info-service_workload      float64
+ts-admin-travel-service_workload          float64
+ts-assurance-service_workload             float64
+ts-auth-service_workload                  float64
+ts-basic-service_workload                 float64
+ts-config-service_workload                float64
+ts-consign-price-service_workload         float64
+ts-consign-service_workload               float64
+ts-contacts-service_workload              float64
+ts-food-map-service_workload              float64
+ts-food-service_workload                  float64
+ts-inside-payment-service_workload        float64
+ts-order-other-service_workload           float64
+ts-order-service_workload                 float64
+ts-payment-service_workload               float64
+ts-preserve-other-service_workload        float64
+ts-preserve-service_workload              float64
+ts-price-service_workload                 float64
+ts-route-service_workload                 float64
+ts-seat-service_workload                  float64
+ts-security-service_workload              float64
+ts-station-service_workload               float64
+ts-ticketinfo-service_workload            float64
+ts-train-service_workload                 float64
+ts-travel-service_workload                float64
+ts-travel2-service_workload               float64
+ts-ui-dashboard_workload                  float64
+ts-user-service_workload                  float64
+ts-admin-travel-service_error             float64
+ts-assurance-service_error                float64
+ts-basic-service_error                    float64
+ts-contacts-service_error                 float64
+ts-order-other-service_error              float64
+ts-order-service_error                    float64
+ts-preserve-service_error                 float64
+ts-seat-service_error                     float64
+ts-station-service_error                  float64
+ts-ticketinfo-service_error               float64
+ts-travel-service_error                   float64
+ts-ui-dashboard_error                     float64
+ts-admin-basic-info-service_latency-50    float64
+ts-admin-travel-service_latency-50        float64
+ts-assurance-service_latency-50           float64
+ts-auth-service_latency-50                float64
+ts-basic-service_latency-50               float64
+ts-config-service_latency-50              float64
+ts-consign-price-service_latency-50       float64
+ts-consign-service_latency-50             float64
+ts-contacts-service_latency-50            float64
+ts-food-map-service_latency-50            float64
+ts-food-service_latency-50                float64
+ts-inside-payment-service_latency-50      float64
+ts-order-other-service_latency-50         float64
+ts-order-service_latency-50               float64
+ts-payment-service_latency-50             float64
+ts-preserve-other-service_latency-50      float64
+ts-preserve-service_latency-50            float64
+ts-price-service_latency-50               float64
+ts-route-service_latency-50               float64
+ts-seat-service_latency-50                float64
+ts-security-service_latency-50            float64
+ts-station-service_latency-50             float64
+ts-ticketinfo-service_latency-50          float64
+ts-train-service_latency-50               float64
+ts-travel-service_latency-50              float64
+ts-travel2-service_latency-50             float64
+ts-ui-dashboard_latency-50                float64
+ts-user-service_latency-50                float64
+ts-admin-basic-info-service_latency-90    float64
+ts-admin-travel-service_latency-90        float64
+ts-assurance-service_latency-90           float64
+ts-auth-service_latency-90                float64
+ts-basic-service_latency-90               float64
+ts-config-service_latency-90              float64
+ts-consign-price-service_latency-90       float64
+ts-consign-service_latency-90             float64
+ts-contacts-service_latency-90            float64
+ts-food-map-service_latency-90            float64
+ts-food-service_latency-90                float64
+ts-inside-payment-service_latency-90      float64
+ts-order-other-service_latency-90         float64
+ts-order-service_latency-90               float64
+ts-payment-service_latency-90             float64
+ts-preserve-other-service_latency-90      float64
+ts-preserve-service_latency-90            float64
+ts-price-service_latency-90               float64
+ts-route-service_latency-90               float64
+ts-seat-service_latency-90                float64
+ts-security-service_latency-90            float64
+ts-station-service_latency-90             float64
+ts-ticketinfo-service_latency-90          float64
+ts-train-service_latency-90               float64
+ts-travel-service_latency-90              float64
+ts-travel2-service_latency-90             float64
+ts-ui-dashboard_latency-90                float64
+ts-user-service_latency-90                float64
+
+Premières lignes :
+      time  ts-admin-basic-info-service_cpu  ts-admin-order-service_cpu  ts-admin-route-service_cpu  ts-admin-travel-service_cpu  ts-admin-user-service_cpu  ts-assurance-mongo_cpu  ts-assurance-service_cpu  ts-auth-mongo_cpu  ts-auth-service_cpu  ts-avatar-service_cpu  ts-basic-service_cpu  ts-cancel-service_cpu  ts-config-mongo_cpu  ts-config-service_cpu  ts-consign-mongo_cpu  ts-consign-price-mongo_cpu  ts-consign-price-service_cpu  ts-consign-service_cpu  ts-contacts-mongo_cpu  ts-contacts-service_cpu  ts-execute-service_cpu  ts-food-map-mongo_cpu  ts-food-map-service_cpu  ts-food-mongo_cpu  ts-food-mysql_cpu  ts-food-service_cpu  ts-inside-payment-mongo_cpu  ts-inside-payment-service_cpu  ts-news-service_cpu  ts-notification-mongo_cpu  ts-notification-service_cpu  ts-order-mongo_cpu  ts-order-other-mongo_cpu  ts-order-other-service_cpu  ts-order-service_cpu  ts-payment-mongo_cpu  ts-payment-service_cpu  ts-preserve-mongo_cpu  ts-preserve-other-mongo_cpu  ts-preserve-other-service_cpu  ts-preserve-service_cpu  ts-price-mongo_cpu  ts-price-service_cpu  ts-rebook-service_cpu  ts-route-mongo_cpu  ts-route-plan-service_cpu  ts-route-service_cpu  ts-seat-service_cpu  ts-security-mongo_cpu  ts-security-service_cpu  ts-station-mongo_cpu  ts-station-service_cpu  ts-ticket-office-mongo_cpu  ts-ticket-office-service_cpu  ts-ticketinfo-service_cpu  ts-train-mongo_cpu  ts-train-service_cpu  ts-travel-mongo_cpu  ts-travel-plan-service_cpu  ts-travel-service_cpu  ts-travel2-mongo_cpu  ts-travel2-service_cpu  ts-ui-dashboard_cpu  ts-user-mongo_cpu  ts-user-service_cpu  ts-verification-code-service_cpu  ts-voucher-mysql_cpu  ts-voucher-service_cpu  ts-admin-basic-info-service_mem  ts-admin-order-service_mem  ts-admin-route-service_mem  ts-admin-travel-service_mem  ts-admin-user-service_mem  ts-assurance-mongo_mem  ts-assurance-service_mem  ts-auth-mongo_mem  ts-auth-service_mem  ts-avatar-service_mem  ts-basic-service_mem  ts-cancel-service_mem  ts-config-mongo_mem  ts-config-service_mem  ts-consign-mongo_mem  ts-consign-price-mongo_mem  ts-consign-price-service_mem  ts-consign-service_mem  ts-contacts-mongo_mem  ts-contacts-service_mem  ts-execute-service_mem  ts-food-map-mongo_mem  ts-food-map-service_mem  ts-food-mongo_mem  ts-food-mysql_mem  ts-food-service_mem  ts-inside-payment-mongo_mem  ts-inside-payment-service_mem  ts-news-service_mem  ts-notification-mongo_mem  ts-notification-service_mem  ts-order-mongo_mem  ts-order-other-mongo_mem  ts-order-other-service_mem  ts-order-service_mem  ts-payment-mongo_mem  ts-payment-service_mem  ts-preserve-mongo_mem  ts-preserve-other-mongo_mem  ts-preserve-other-service_mem  ts-preserve-service_mem  ts-price-mongo_mem  ts-price-service_mem  ts-rebook-service_mem  ts-route-mongo_mem  ts-route-plan-service_mem  ts-route-service_mem  ts-seat-service_mem  ts-security-mongo_mem  ts-security-service_mem  ts-station-mongo_mem  ts-station-service_mem  ts-ticket-office-mongo_mem  ts-ticket-office-service_mem  ts-ticketinfo-service_mem  ts-train-mongo_mem  ts-train-service_mem  ts-travel-mongo_mem  ts-travel-plan-service_mem  ts-travel-service_mem  ts-travel2-mongo_mem  ts-travel2-service_mem  ts-ui-dashboard_mem  ts-user-mongo_mem  ts-user-service_mem  ts-verification-code-service_mem  ts-voucher-mysql_mem  ts-voucher-service_mem  ts-admin-basic-info-service_diskio  ts-admin-order-service_diskio  ts-admin-route-service_diskio  ts-admin-travel-service_diskio  ts-admin-user-service_diskio  ts-assurance-mongo_diskio  ts-assurance-service_diskio  ts-auth-mongo_diskio  ts-auth-service_diskio  ts-avatar-service_diskio  ts-basic-service_diskio  ts-cancel-service_diskio  ts-config-mongo_diskio  ts-config-service_diskio  ts-consign-mongo_diskio  ts-consign-price-mongo_diskio  ts-consign-price-service_diskio  ts-consign-service_diskio  ts-contacts-mongo_diskio  ts-contacts-service_diskio  ts-execute-service_diskio  ts-food-map-mongo_diskio  ts-food-map-service_diskio  ts-food-mongo_diskio  ts-food-mysql_diskio  ts-food-service_diskio  ts-inside-payment-mongo_diskio  ts-inside-payment-service_diskio  ts-notification-mongo_diskio  ts-notification-service_diskio  ts-order-mongo_diskio  ts-order-other-mongo_diskio  ts-order-other-service_diskio  ts-order-service_diskio  ts-payment-mongo_diskio  ts-payment-service_diskio  ts-preserve-mongo_diskio  ts-preserve-other-mongo_diskio  ts-preserve-other-service_diskio  ts-preserve-service_diskio  ts-price-mongo_diskio  ts-price-service_diskio  ts-rebook-service_diskio  ts-route-mongo_diskio  ts-route-plan-service_diskio  ts-route-service_diskio  ts-seat-service_diskio  ts-security-mongo_diskio  ts-security-service_diskio  ts-station-mongo_diskio  ts-station-service_diskio  ts-ticket-office-mongo_diskio  ts-ticket-office-service_diskio  ts-ticketinfo-service_diskio  ts-train-mongo_diskio  ts-train-service_diskio  ts-travel-mongo_diskio  ts-travel-plan-service_diskio  ts-travel-service_diskio  ts-travel2-mongo_diskio  ts-travel2-service_diskio  ts-ui-dashboard_diskio  ts-user-mongo_diskio  ts-user-service_diskio  ts-verification-code-service_diskio  ts-voucher-mysql_diskio  ts-voucher-service_diskio  ts-admin-basic-info-service_socket  ts-admin-order-service_socket  ts-admin-route-service_socket  ts-admin-travel-service_socket  ts-admin-user-service_socket  ts-assurance-mongo_socket  ts-assurance-service_socket  ts-auth-mongo_socket  ts-auth-service_socket  ts-avatar-service_socket  ts-basic-service_socket  ts-cancel-service_socket  ts-config-mongo_socket  ts-config-service_socket  ts-consign-mongo_socket  ts-consign-price-mongo_socket  ts-consign-price-service_socket  ts-consign-service_socket  ts-contacts-mongo_socket  ts-contacts-service_socket  ts-execute-service_socket  ts-food-map-mongo_socket  ts-food-map-service_socket  ts-food-mongo_socket  ts-food-mysql_socket  ts-food-service_socket  ts-inside-payment-mongo_socket  ts-inside-payment-service_socket  ts-news-service_socket  ts-notification-mongo_socket  ts-notification-service_socket  ts-order-mongo_socket  ts-order-other-mongo_socket  ts-order-other-service_socket  ts-order-service_socket  ts-payment-mongo_socket  ts-payment-service_socket  ts-preserve-mongo_socket  ts-preserve-other-mongo_socket  ts-preserve-other-service_socket  ts-preserve-service_socket  ts-price-mongo_socket  ts-price-service_socket  ts-rebook-service_socket  ts-route-mongo_socket  ts-route-plan-service_socket  ts-route-service_socket  ts-seat-service_socket  ts-security-mongo_socket  ts-security-service_socket  ts-station-mongo_socket  ts-station-service_socket  ts-ticket-office-mongo_socket  ts-ticket-office-service_socket  ts-ticketinfo-service_socket  ts-train-mongo_socket  ts-train-service_socket  ts-travel-mongo_socket  ts-travel-plan-service_socket  ts-travel-service_socket  ts-travel2-mongo_socket  ts-travel2-service_socket  ts-ui-dashboard_socket  ts-user-mongo_socket  ts-user-service_socket  ts-verification-code-service_socket  ts-voucher-mysql_socket  ts-voucher-service_socket  ts-admin-basic-info-service_workload  ts-admin-travel-service_workload  ts-assurance-service_workload  ts-auth-service_workload  ts-basic-service_workload  ts-config-service_workload  ts-consign-price-service_workload  ts-consign-service_workload  ts-contacts-service_workload  ts-food-map-service_workload  ts-food-service_workload  ts-inside-payment-service_workload  ts-order-other-service_workload  ts-order-service_workload  ts-payment-service_workload  ts-preserve-other-service_workload  ts-preserve-service_workload  ts-price-service_workload  ts-route-service_workload  ts-seat-service_workload  ts-security-service_workload  ts-station-service_workload  ts-ticketinfo-service_workload  ts-train-service_workload  ts-travel-service_workload  ts-travel2-service_workload  ts-ui-dashboard_workload  ts-user-service_workload  ts-admin-travel-service_error  ts-assurance-service_error  ts-basic-service_error  ts-contacts-service_error  ts-order-other-service_error  ts-order-service_error  ts-preserve-service_error  ts-seat-service_error  ts-station-service_error  ts-ticketinfo-service_error  ts-travel-service_error  ts-ui-dashboard_error  ts-admin-basic-info-service_latency-50  ts-admin-travel-service_latency-50  ts-assurance-service_latency-50  ts-auth-service_latency-50  ts-basic-service_latency-50  ts-config-service_latency-50  ts-consign-price-service_latency-50  ts-consign-service_latency-50  ts-contacts-service_latency-50  ts-food-map-service_latency-50  ts-food-service_latency-50  ts-inside-payment-service_latency-50  ts-order-other-service_latency-50  ts-order-service_latency-50  ts-payment-service_latency-50  ts-preserve-other-service_latency-50  ts-preserve-service_latency-50  ts-price-service_latency-50  ts-route-service_latency-50  ts-seat-service_latency-50  ts-security-service_latency-50  ts-station-service_latency-50  ts-ticketinfo-service_latency-50  ts-train-service_latency-50  ts-travel-service_latency-50  ts-travel2-service_latency-50  ts-ui-dashboard_latency-50  ts-user-service_latency-50  ts-admin-basic-info-service_latency-90  ts-admin-travel-service_latency-90  ts-assurance-service_latency-90  ts-auth-service_latency-90  ts-basic-service_latency-90  ts-config-service_latency-90  ts-consign-price-service_latency-90  ts-consign-service_latency-90  ts-contacts-service_latency-90  ts-food-map-service_latency-90  ts-food-service_latency-90  ts-inside-payment-service_latency-90  ts-order-other-service_latency-90  ts-order-service_latency-90  ts-payment-service_latency-90  ts-preserve-other-service_latency-90  ts-preserve-service_latency-90  ts-price-service_latency-90  ts-route-service_latency-90  ts-seat-service_latency-90  ts-security-service_latency-90  ts-station-service_latency-90  ts-ticketinfo-service_latency-90  ts-train-service_latency-90  ts-travel-service_latency-90  ts-travel2-service_latency-90  ts-ui-dashboard_latency-90  ts-user-service_latency-90
+1706022891                         0.426535                    0.106108                    0.075277                     0.258933                   0.140556                0.408167                  0.269626           0.564114            15.261901               0.017341              4.174910               0.138727             0.634524               1.323559              0.330108                     0.49749                      0.339207                0.487705               0.482541                 1.275482                0.085478               0.457763                 0.439636           0.451718           0.067660             0.601923                     0.455164                       0.374754             0.002852                   0.469911                     0.093137            0.656762                  0.788724                    0.661897              2.100222               0.46124                0.262060               0.447221                     0.492241                       0.312132                 0.292845            0.606240              0.778867               0.107013            1.025526                   0.108821               3.74622             2.398897               0.452606                 1.407069              2.949375                6.476366                     0.51017                      0.008987                   4.137452            1.081818              2.789323             0.588793                    0.111507               1.891081              0.751171                5.166384             0.179101           0.338701             0.318758                          0.088987              0.055842                0.028043                      229515264.0                 200089600.0                 191684608.0                  221118464.0                195170304.0              66457600.0               245616640.0         67264512.0          257691648.0            133984256.0           247857152.0            187777024.0           69562368.0            253517824.0            67112960.0                  68190208.0                   239886336.0             242073600.0             68448256.0              246095872.0             194326528.0             66781184.0              255492096.0         66375680.0        599887872.0          257110016.0                   68964352.0                    241999872.0            2043904.0                 66502656.0                  196964352.0          66928640.0                68681728.0                 269664256.0           263020544.0            69328896.0             231677952.0             64901120.0                   65224704.0                    223350784.0              219262976.0          68599808.0           258744320.0            190115840.0          67014656.0                191496192.0           256585728.0          243003392.0             68354048.0              241930240.0            68358144.0             262799360.0                  68431872.0                    91451392.0                243740672.0          67342336.0           250744832.0           67579904.0                 190357504.0            272293888.0            67612672.0             281051136.0            3747840.0         68468736.0          221016064.0                       233402368.0           599863296.0              38125568.0                        59198.236771                   27146.202448                            0.0                    42947.138258                  80610.086101               70848.672397                 36367.672194         256419.146682            70803.802939                       0.0             33619.350281              59266.761924            65949.636118              55209.596981            253347.536900                  249273.902459                     37485.986226               43793.766320             205906.748775                70760.991621               40736.083621             192576.224171                33900.268984          431728.02361                   0.0            45668.413424                   421399.176955                      60173.350962                 270648.870094                    39679.349011          248878.086889                457009.799166                   54613.333333             61088.739746            446365.027139               31985.345722             338170.034469                   330128.956624                      70760.991621                35522.407476          292186.629216             46752.653807              61097.852029          369039.233352                  25906.560971             71108.024825            57653.599831              360130.38257                61492.268428            309623.398523               36814.668344                  401659.500641                              0.0                  37914.516465          391595.506595              81419.27148           262041.512653                   30472.411655              54586.040313            239852.768948               66685.660792                     0.0         143880.447563            36318.496187                         27306.666667                      0.0                        0.0                                 7.0                            4.0                            4.0                             8.0                           3.0                        4.0                          8.0                   6.0                    12.0                       5.0                      9.0                       3.0                     6.0                      11.0                      5.0                            5.0                              9.0                        9.0                       5.0                        10.0                        3.0                       7.0                        11.0                   4.0                   2.0                     8.0                             4.0                               8.0                     1.0                           2.0                             3.0                    6.0                         17.0                           22.0                     12.0                      4.0                        9.0                       2.0                             2.0                               5.0                         5.0                   20.0                     25.0                       3.0                    8.0                           3.0                     13.0                     8.0                       5.0                         9.0                     18.0                       23.0                            2.0                              1.0                           8.0                   11.0                     17.0                     7.0                            3.0                      17.0                      9.0                       19.0                    13.0                   5.0                     9.0                                  3.0                      2.0                        4.0                                 0.733                             0.333                            0.0                     2.733                     25.067                         6.6                              0.267                        0.133                           0.0                         1.467                       0.8                                 0.0                            6.867                      2.667                          0.0                                 0.0                           0.0                      3.467                       33.4                       7.4                           0.0                         40.2                          27.333                       18.0                       7.333                       11.867                     3.733                     0.000                            0.0                         0.0                     NaN                        0.0                           0.0                     0.0                        NaN                    NaN                       NaN                          NaN                      NaN                    0.0                                0.016944                               0.175                          0.01375                    0.238214                     0.007981                      0.003375                             0.007885                        0.01875                           0.009                        0.006429                      0.0375                                 0.025                            0.00638                     0.006625                         0.0175                                  0.75                           0.375                     0.003717                     0.003177                    0.038301                            0.05                       0.003145                           0.01596                     0.003685                      0.009349                       0.015476                    0.253012                    0.012500                                0.023389                               0.235                          0.02275                    0.641667                     0.031299                      0.006935                              0.01375                         0.0325                            0.04                        0.009286                      0.0475                                 0.085                           0.009891                      0.02176                         0.0235                                  0.95                           0.475                     0.008230                     0.004918                    0.048942                            0.19                        0.00486                          0.031458                     0.008143                      0.255000                       0.341072                    0.491566                     0.02250
+1706022892                         0.426535                    0.106108                    0.077242                     0.253213                   0.140556                0.400118                  0.269626           0.564114            15.261901               0.017762              4.093558               0.138727             0.634524               1.270494              0.337180                     0.49749                      0.339207                0.497808               0.482541                 1.275482                0.083681               0.457763                 0.439636           0.451718           0.067660             0.601923                     0.455164                       0.374754             0.002852                   0.469911                     0.093137            0.656762                  0.788724                    0.661897              2.100222               0.46124                0.171704               0.447221                     0.470814                       0.312132                 0.292845            0.606240              0.778867               0.107013            1.025526                   0.108821               3.74622             1.462207               0.452606                 1.407069              2.949375                6.476366                     0.51017                      0.008987                   4.137452            1.081818              2.789323             0.588793                    0.111507               1.891081              0.737955                5.166384             0.179101           0.346015             0.318758                          0.088987              0.055842                0.027471                      229515264.0                 200089600.0                 191684608.0                  221118464.0                195170304.0              66457600.0               245616640.0         67264512.0          257691648.0            133984256.0           247857152.0            187777024.0           69562368.0            253517824.0            67112960.0                  68190208.0                   239886336.0             242073600.0             68448256.0              246095872.0             194326528.0             66781184.0              255492096.0         66375680.0        599887872.0          257110016.0                   68964352.0                    241999872.0            2043904.0                 66502656.0                  196964352.0          66928640.0                68681728.0                 269664256.0           263020544.0            69328896.0             231677952.0             64901120.0                   65224704.0                    223350784.0              219262976.0          68599808.0           258744320.0            190115840.0          67014656.0                191496192.0           256585728.0          243003392.0             68354048.0              241930240.0            68358144.0             262799360.0                  68431872.0                    91451392.0                243740672.0          67342336.0           250744832.0           67579904.0                 190357504.0            272293888.0            67616768.0             281051136.0            3747840.0         68468736.0          221016064.0                       233402368.0           599863296.0              38125568.0                        59198.236771                   27146.202448                            0.0                    41998.397146                  80610.086101               69451.483149                 36367.672194         256419.146682            70803.802939                       0.0             32964.247082              59266.761924            65949.636118              33629.590098            258774.571376                  249273.902459                     37485.986226               44700.934410             205906.748775                70760.991621               39879.806836             192576.224171                33900.268984          431728.02361                   0.0            45668.413424                   421399.176955                      60173.350962                 270648.870094                    39679.349011          248878.086889                457009.799166                   54613.333333             61088.739746            446365.027139               47430.389171             338170.034469                   266623.270952                      70760.991621                35522.407476          292186.629216             46752.653807              61097.852029          369039.233352                  25906.560971             71108.024825            38055.785312              360130.38257                61492.268428            309623.398523               36814.668344                  401659.500641                              0.0                  37914.516465          391595.506595              81419.27148           262041.512653                   30472.411655              54586.040313            301710.918405               66685.660792                     0.0         146987.597193            36318.496187                         27306.666667                      0.0                        0.0                                 7.0                            4.0                            4.0                             8.0                           3.0                        4.0                          8.0                   6.0                    12.0                       5.0                      9.0                       3.0                     6.0                      11.0                      5.0                            5.0                              9.0                        9.0                       5.0                        10.0                        3.0                       7.0                        11.0                   4.0                   2.0                     8.0                             4.0                               8.0                     1.0                           2.0                             3.0                    6.0                         17.0                           22.0                     12.0                      4.0                        9.0                       2.0                             2.0                               5.0                         5.0                   20.0                     25.0                       3.0                    8.0                           3.0                     13.0                     8.0                       5.0                         9.0                     18.0                       23.0                            2.0                              1.0                           8.0                   11.0                     17.0                     7.0                            3.0                      17.0                      9.0                       19.0                    13.0                   5.0                     9.0                                  3.0                      2.0                        4.0                                 0.733                             0.333                            0.0                     2.733                     25.067                         6.6                              0.133                        0.133                           0.0                         1.467                       0.8                                 0.0                            6.867                      2.667                          0.0                                 0.0                           0.0                      3.467                       33.4                       7.4                           0.0                         40.2                          27.333                       18.0                       7.333                       11.867                     3.733                     0.067                            0.0                         0.0                     NaN                        0.0                           0.0                     0.0                        NaN                    NaN                       NaN                          NaN                      NaN                    0.0                                0.016944                               0.175                          0.01375                    0.238214                     0.007981                      0.003375                             0.007917                        0.01875                           0.009                        0.006429                      0.0375                                 0.025                            0.00638                     0.006625                         0.0175                                  0.75                           0.375                     0.003717                     0.003177                    0.038301                            0.05                       0.003145                           0.01596                     0.003685                      0.009331                       0.015449                    0.253012                    0.009167                                0.023389                               0.235                          0.02275                    0.641667                     0.031299                      0.006935                              0.01450                         0.0325                            0.04                        0.009286                      0.0475                                 0.085                           0.009891                      0.02176                         0.0235                                  0.95                           0.475                     0.008230                     0.004918                    0.048942                            0.19                        0.00486                          0.031458                     0.008143                      0.256667                       0.341327                    0.491566                     0.02125
+1706022893                         0.426535                    0.106108                    0.079207                     0.247493                   0.140556                0.392068                  0.269626           0.564114            15.261901               0.018184              4.012206               0.138727             0.532223               1.270494              0.344251                     0.49749                      0.339207                0.507911               0.482541                 1.275482                0.081884               0.457763                 0.439636           0.451718           0.068331             0.559001                     0.455164                       0.374754             0.002474                   0.469911                     0.093137            0.656762                  0.773829                    0.661897              2.100222               0.46124                0.167783               0.361199                     0.470814                       0.312132                 0.292845            0.596306              0.778867               0.107013            1.025526                   0.108821               3.74622             1.498805               0.452606                 1.407069              2.626382                5.949371                     0.51017                      0.008987                   4.137452            1.081818              2.789323             0.588793                    0.111507               2.134745              0.622208                5.340961             0.177564           0.289265             0.318758                          0.088987              0.055842                0.026900                      229515264.0                 200089600.0                 191684608.0                  221118464.0                195170304.0              66457600.0               245616640.0         67264512.0          257691648.0            133984256.0           247857152.0            187777024.0           69562368.0            253517824.0            67112960.0                  68190208.0                   239886336.0             242073600.0             68448256.0              246095872.0             194326528.0             66781184.0              255492096.0         66375680.0        599887872.0          257105920.0                   68964352.0                    241999872.0            2043904.0                 66502656.0                  196964352.0          66928640.0                68702208.0                 269664256.0           263020544.0            69328896.0             231677952.0             64901120.0                   65224704.0                    223350784.0              219262976.0          68603904.0           258744320.0            190115840.0          67014656.0                191496192.0           256585728.0          243003392.0             68354048.0              241930240.0            68358144.0             262799360.0                  68431872.0                    91451392.0                243740672.0          67342336.0           250744832.0           67579904.0                 190357504.0            272289792.0            67616768.0             281051136.0            3608576.0         68468736.0          221016064.0                       233402368.0           599863296.0              38125568.0                        59198.236771                   27146.202448                            0.0                    41049.656035                  80610.086101               68054.293901                 36367.672194         256419.146682            70803.802939                       0.0             32309.143882              59266.761924            55316.906035              33629.590098            264201.605851                  249273.902459                     37485.986226               45608.102499             205906.748775                70760.991621               39023.530051             192576.224171                33900.268984          431728.02361                   0.0            66485.411679                   421399.176955                      60173.350962                 270648.870094                    39679.349011          248878.086889                487556.540370                   54613.333333             61088.739746            446365.027139               46347.478849             224695.331711                   266623.270952                      70760.991621                35522.407476          268073.792285             46752.653807              61097.852029          369039.233352                  25906.560971             71108.024825            39008.299149              360130.38257                61492.268428            301421.850771               52817.537073                  401659.500641                              0.0                  37914.516465          391595.506595              81419.27148           262041.512653                   30472.411655              68145.991473            268771.577496               44890.130966                     0.0         122880.000000            36318.496187                         27306.666667                      0.0                        0.0                                 7.0                            4.0                            4.0                             8.0                           3.0                        4.0                          8.0                   6.0                    12.0                       5.0                      9.0                       3.0                     6.0                      11.0                      5.0                            5.0                              9.0                        9.0                       5.0                        10.0                        3.0                       7.0                        11.0                   4.0                   2.0                     9.0                             4.0                               8.0                     1.0                           2.0                             3.0                    6.0                         17.0                           22.0                     12.0                      4.0                        9.0                       2.0                             2.0                               5.0                         5.0                   20.0                     25.0                       3.0                    8.0                           3.0                     13.0                     8.0                       5.0                         9.0                     18.0                       23.0                            2.0                              1.0                           8.0                   11.0                     17.0                     7.0                            3.0                      18.0                      9.0                       19.0                    13.0                   5.0                     9.0                                  3.0                      2.0                        4.0                                 0.733                             0.333                            0.0                     2.733                     25.067                         6.6                              0.133                        0.133                           0.0                         1.467                       0.8                                 0.0                            6.867                      2.667                          0.0                                 0.0                           0.0                      4.333                       33.4                       7.4                           0.0                         40.2                          27.333                       18.0                       7.333                       11.867                     3.733                     0.067                            0.0                         0.0                     NaN                        0.0                           0.0                     0.0                        NaN                    NaN                       NaN                          NaN                      NaN                    0.0                                0.016944                               0.175                          0.01375                    0.238214                     0.007981                      0.003375                             0.007917                        0.01875                           0.009                        0.006429                      0.0375                                 0.025                            0.00638                     0.006625                         0.0175                                  0.75                           0.375                     0.003741                     0.003177                    0.038301                            0.05                       0.003145                           0.01596                     0.003685                      0.009331                       0.015449                    0.253012                    0.009167                                0.023389                               0.235                          0.02275                    0.641667                     0.031299                      0.006935                              0.01450                         0.0325                            0.04                        0.009286                      0.0475                                 0.085                           0.009891                      0.02176                         0.0235                                  0.95                           0.475                     0.008275                     0.004918                    0.048942                            0.19                        0.00486                          0.031458                     0.008143                      0.256667                       0.341327                    0.491566                     0.02125
+
+Valeurs manquantes :
+time                                         0
+ts-admin-basic-info-service_cpu              0
+ts-admin-order-service_cpu                   0
+ts-admin-route-service_cpu                   0
+ts-admin-travel-service_cpu                  1
+ts-admin-user-service_cpu                    0
+ts-assurance-mongo_cpu                       0
+ts-assurance-service_cpu                     0
+ts-auth-mongo_cpu                            4
+ts-auth-service_cpu                          0
+ts-avatar-service_cpu                        0
+ts-basic-service_cpu                         0
+ts-cancel-service_cpu                        0
+ts-config-mongo_cpu                          0
+ts-config-service_cpu                        0
+ts-consign-mongo_cpu                         0
+ts-consign-price-mongo_cpu                   0
+ts-consign-price-service_cpu                 0
+ts-consign-service_cpu                       0
+ts-contacts-mongo_cpu                        0
+ts-contacts-service_cpu                      0
+ts-execute-service_cpu                       0
+ts-food-map-mongo_cpu                        0
+ts-food-map-service_cpu                      0
+ts-food-mongo_cpu                            0
+ts-food-mysql_cpu                            0
+ts-food-service_cpu                          0
+ts-inside-payment-mongo_cpu                  0
+ts-inside-payment-service_cpu                0
+ts-news-service_cpu                          4
+ts-notification-mongo_cpu                    0
+ts-notification-service_cpu                  0
+ts-order-mongo_cpu                           0
+ts-order-other-mongo_cpu                     0
+ts-order-other-service_cpu                   0
+ts-order-service_cpu                         0
+ts-payment-mongo_cpu                         0
+ts-payment-service_cpu                       0
+ts-preserve-mongo_cpu                        0
+ts-preserve-other-mongo_cpu                  0
+ts-preserve-other-service_cpu                0
+ts-preserve-service_cpu                      0
+ts-price-mongo_cpu                           0
+ts-price-service_cpu                         0
+ts-rebook-service_cpu                        0
+ts-route-mongo_cpu                           0
+ts-route-plan-service_cpu                    0
+ts-route-service_cpu                         0
+ts-seat-service_cpu                          0
+ts-security-mongo_cpu                        2
+ts-security-service_cpu                      3
+ts-station-mongo_cpu                         2
+ts-station-service_cpu                       0
+ts-ticket-office-mongo_cpu                   0
+ts-ticket-office-service_cpu                 0
+ts-ticketinfo-service_cpu                    2
+ts-train-mongo_cpu                           0
+ts-train-service_cpu                         0
+ts-travel-mongo_cpu                          0
+ts-travel-plan-service_cpu                   0
+ts-travel-service_cpu                        0
+ts-travel2-mongo_cpu                         0
+ts-travel2-service_cpu                       0
+ts-ui-dashboard_cpu                          0
+ts-user-mongo_cpu                            0
+ts-user-service_cpu                          0
+ts-verification-code-service_cpu             0
+ts-voucher-mysql_cpu                         0
+ts-voucher-service_cpu                       0
+ts-admin-basic-info-service_mem              0
+ts-admin-order-service_mem                   0
+ts-admin-route-service_mem                   0
+ts-admin-travel-service_mem                  0
+ts-admin-user-service_mem                    0
+ts-assurance-mongo_mem                       0
+ts-assurance-service_mem                     0
+ts-auth-mongo_mem                            0
+ts-auth-service_mem                          0
+ts-avatar-service_mem                        0
+ts-basic-service_mem                         0
+ts-cancel-service_mem                        0
+ts-config-mongo_mem                          0
+ts-config-service_mem                        0
+ts-consign-mongo_mem                         0
+ts-consign-price-mongo_mem                   0
+ts-consign-price-service_mem                 0
+ts-consign-service_mem                       0
+ts-contacts-mongo_mem                        0
+ts-contacts-service_mem                      0
+ts-execute-service_mem                       0
+ts-food-map-mongo_mem                        0
+ts-food-map-service_mem                      0
+ts-food-mongo_mem                            0
+ts-food-mysql_mem                            0
+ts-food-service_mem                          0
+ts-inside-payment-mongo_mem                  0
+ts-inside-payment-service_mem                0
+ts-news-service_mem                          0
+ts-notification-mongo_mem                    0
+ts-notification-service_mem                  0
+ts-order-mongo_mem                           0
+ts-order-other-mongo_mem                     0
+ts-order-other-service_mem                   0
+ts-order-service_mem                         0
+ts-payment-mongo_mem                         0
+ts-payment-service_mem                       0
+ts-preserve-mongo_mem                        0
+ts-preserve-other-mongo_mem                  0
+ts-preserve-other-service_mem                0
+ts-preserve-service_mem                      0
+ts-price-mongo_mem                           0
+ts-price-service_mem                         0
+ts-rebook-service_mem                        0
+ts-route-mongo_mem                           0
+ts-route-plan-service_mem                    0
+ts-route-service_mem                         0
+ts-seat-service_mem                          0
+ts-security-mongo_mem                        0
+ts-security-service_mem                      0
+ts-station-mongo_mem                         0
+ts-station-service_mem                       0
+ts-ticket-office-mongo_mem                   0
+ts-ticket-office-service_mem                 0
+ts-ticketinfo-service_mem                    0
+ts-train-mongo_mem                           0
+ts-train-service_mem                         0
+ts-travel-mongo_mem                          0
+ts-travel-plan-service_mem                   0
+ts-travel-service_mem                        0
+ts-travel2-mongo_mem                         0
+ts-travel2-service_mem                       0
+ts-ui-dashboard_mem                          0
+ts-user-mongo_mem                            0
+ts-user-service_mem                          0
+ts-verification-code-service_mem             0
+ts-voucher-mysql_mem                         0
+ts-voucher-service_mem                       0
+ts-admin-basic-info-service_diskio           0
+ts-admin-order-service_diskio                0
+ts-admin-route-service_diskio                0
+ts-admin-travel-service_diskio               1
+ts-admin-user-service_diskio                 0
+ts-assurance-mongo_diskio                    0
+ts-assurance-service_diskio                  0
+ts-auth-mongo_diskio                         4
+ts-auth-service_diskio                       0
+ts-avatar-service_diskio                     0
+ts-basic-service_diskio                      0
+ts-cancel-service_diskio                     0
+ts-config-mongo_diskio                       0
+ts-config-service_diskio                     0
+ts-consign-mongo_diskio                      0
+ts-consign-price-mongo_diskio                0
+ts-consign-price-service_diskio              0
+ts-consign-service_diskio                    0
+ts-contacts-mongo_diskio                     0
+ts-contacts-service_diskio                   0
+ts-execute-service_diskio                    0
+ts-food-map-mongo_diskio                     0
+ts-food-map-service_diskio                   0
+ts-food-mongo_diskio                         0
+ts-food-mysql_diskio                         0
+ts-food-service_diskio                       0
+ts-inside-payment-mongo_diskio               0
+ts-inside-payment-service_diskio             0
+ts-notification-mongo_diskio                 0
+ts-notification-service_diskio               0
+ts-order-mongo_diskio                        0
+ts-order-other-mongo_diskio                  0
+ts-order-other-service_diskio                0
+ts-order-service_diskio                      0
+ts-payment-mongo_diskio                      0
+ts-payment-service_diskio                    0
+ts-preserve-mongo_diskio                     0
+ts-preserve-other-mongo_diskio               0
+ts-preserve-other-service_diskio             0
+ts-preserve-service_diskio                   0
+ts-price-mongo_diskio                        0
+ts-price-service_diskio                      0
+ts-rebook-service_diskio                     0
+ts-route-mongo_diskio                        0
+ts-route-plan-service_diskio                 0
+ts-route-service_diskio                      0
+ts-seat-service_diskio                       0
+ts-security-mongo_diskio                     2
+ts-security-service_diskio                   3
+ts-station-mongo_diskio                      2
+ts-station-service_diskio                    0
+ts-ticket-office-mongo_diskio                0
+ts-ticket-office-service_diskio              0
+ts-ticketinfo-service_diskio                 2
+ts-train-mongo_diskio                        0
+ts-train-service_diskio                      0
+ts-travel-mongo_diskio                       0
+ts-travel-plan-service_diskio                0
+ts-travel-service_diskio                     0
+ts-travel2-mongo_diskio                      0
+ts-travel2-service_diskio                    0
+ts-ui-dashboard_diskio                       0
+ts-user-mongo_diskio                         0
+ts-user-service_diskio                       0
+ts-verification-code-service_diskio          0
+ts-voucher-mysql_diskio                      0
+ts-voucher-service_diskio                    0
+ts-admin-basic-info-service_socket           0
+ts-admin-order-service_socket                0
+ts-admin-route-service_socket                0
+ts-admin-travel-service_socket               0
+ts-admin-user-service_socket                 0
+ts-assurance-mongo_socket                    0
+ts-assurance-service_socket                  0
+ts-auth-mongo_socket                         0
+ts-auth-service_socket                       0
+ts-avatar-service_socket                     0
+ts-basic-service_socket                      0
+ts-cancel-service_socket                     0
+ts-config-mongo_socket                       0
+ts-config-service_socket                     0
+ts-consign-mongo_socket                      0
+ts-consign-price-mongo_socket                0
+ts-consign-price-service_socket              0
+ts-consign-service_socket                    0
+ts-contacts-mongo_socket                     0
+ts-contacts-service_socket                   0
+ts-execute-service_socket                    0
+ts-food-map-mongo_socket                     0
+ts-food-map-service_socket                   0
+ts-food-mongo_socket                         0
+ts-food-mysql_socket                         0
+ts-food-service_socket                       0
+ts-inside-payment-mongo_socket               0
+ts-inside-payment-service_socket             0
+ts-news-service_socket                       0
+ts-notification-mongo_socket                 0
+ts-notification-service_socket               0
+ts-order-mongo_socket                        0
+ts-order-other-mongo_socket                  0
+ts-order-other-service_socket                0
+ts-order-service_socket                      0
+ts-payment-mongo_socket                      0
+ts-payment-service_socket                    0
+ts-preserve-mongo_socket                     0
+ts-preserve-other-mongo_socket               0
+ts-preserve-other-service_socket             0
+ts-preserve-service_socket                   0
+ts-price-mongo_socket                        0
+ts-price-service_socket                      0
+ts-rebook-service_socket                     0
+ts-route-mongo_socket                        0
+ts-route-plan-service_socket                 0
+ts-route-service_socket                      0
+ts-seat-service_socket                       0
+ts-security-mongo_socket                     0
+ts-security-service_socket                   0
+ts-station-mongo_socket                      0
+ts-station-service_socket                    0
+ts-ticket-office-mongo_socket                0
+ts-ticket-office-service_socket              0
+ts-ticketinfo-service_socket                 0
+ts-train-mongo_socket                        0
+ts-train-service_socket                      0
+ts-travel-mongo_socket                       0
+ts-travel-plan-service_socket                0
+ts-travel-service_socket                     0
+ts-travel2-mongo_socket                      0
+ts-travel2-service_socket                    0
+ts-ui-dashboard_socket                       0
+ts-user-mongo_socket                         0
+ts-user-service_socket                       0
+ts-verification-code-service_socket          0
+ts-voucher-mysql_socket                      0
+ts-voucher-service_socket                    0
+ts-admin-basic-info-service_workload         0
+ts-admin-travel-service_workload             0
+ts-assurance-service_workload                0
+ts-auth-service_workload                     0
+ts-basic-service_workload                    0
+ts-config-service_workload                   0
+ts-consign-price-service_workload            0
+ts-consign-service_workload                  0
+ts-contacts-service_workload                 0
+ts-food-map-service_workload                 0
+ts-food-service_workload                     0
+ts-inside-payment-service_workload           0
+ts-order-other-service_workload              0
+ts-order-service_workload                    0
+ts-payment-service_workload                  0
+ts-preserve-other-service_workload           0
+ts-preserve-service_workload                 0
+ts-price-service_workload                    0
+ts-route-service_workload                    0
+ts-seat-service_workload                     0
+ts-security-service_workload                 0
+ts-station-service_workload                  0
+ts-ticketinfo-service_workload               0
+ts-train-service_workload                    0
+ts-travel-service_workload                   0
+ts-travel2-service_workload                  0
+ts-ui-dashboard_workload                     0
+ts-user-service_workload                     0
+ts-admin-travel-service_error                0
+ts-assurance-service_error                   0
+ts-basic-service_error                    1206
+ts-contacts-service_error                    0
+ts-order-other-service_error                 0
+ts-order-service_error                       0
+ts-preserve-service_error                 1221
+ts-seat-service_error                     1212
+ts-station-service_error                  1197
+ts-ticketinfo-service_error               1197
+ts-travel-service_error                   1197
+ts-ui-dashboard_error                        0
+ts-admin-basic-info-service_latency-50       0
+ts-admin-travel-service_latency-50           0
+ts-assurance-service_latency-50             15
+ts-auth-service_latency-50                   0
+ts-basic-service_latency-50                  0
+ts-config-service_latency-50                 0
+ts-consign-price-service_latency-50          0
+ts-consign-service_latency-50                0
+ts-contacts-service_latency-50              15
+ts-food-map-service_latency-50               0
+ts-food-service_latency-50                   0
+ts-inside-payment-service_latency-50         0
+ts-order-other-service_latency-50            0
+ts-order-service_latency-50                  0
+ts-payment-service_latency-50               93
+ts-preserve-other-service_latency-50       135
+ts-preserve-service_latency-50              73
+ts-price-service_latency-50                  0
+ts-route-service_latency-50                  0
+ts-seat-service_latency-50                   0
+ts-security-service_latency-50              30
+ts-station-service_latency-50                0
+ts-ticketinfo-service_latency-50             0
+ts-train-service_latency-50                  0
+ts-travel-service_latency-50                 0
+ts-travel2-service_latency-50                0
+ts-ui-dashboard_latency-50                   0
+ts-user-service_latency-50                  23
+ts-admin-basic-info-service_latency-90       0
+ts-admin-travel-service_latency-90           0
+ts-assurance-service_latency-90             15
+ts-auth-service_latency-90                   0
+ts-basic-service_latency-90                  0
+ts-config-service_latency-90                 0
+ts-consign-price-service_latency-90          0
+ts-consign-service_latency-90                0
+ts-contacts-service_latency-90              15
+ts-food-map-service_latency-90               0
+ts-food-service_latency-90                   0
+ts-inside-payment-service_latency-90         0
+ts-order-other-service_latency-90            0
+ts-order-service_latency-90                  0
+ts-payment-service_latency-90               93
+ts-preserve-other-service_latency-90       135
+ts-preserve-service_latency-90              73
+ts-price-service_latency-90                  0
+ts-route-service_latency-90                  0
+ts-seat-service_latency-90                   0
+ts-security-service_latency-90              30
+ts-station-service_latency-90                0
+ts-ticketinfo-service_latency-90             0
+ts-train-service_latency-90                  0
+ts-travel-service_latency-90                 0
+ts-travel2-service_latency-90                0
+ts-ui-dashboard_latency-90                   0
+ts-user-service_latency-90                  23
+
+--- traces.parquet ---
+Dimensions : (838936, 11)
+Colonnes : ['time', 'traceID', 'spanID', 'serviceName', 'methodName', 'operationName', 'parentSpanID', 'startTimeMillis', 'startTime', 'duration', 'statusCode']
+
+Types :
+time               string
+traceID            string
+spanID             string
+serviceName        string
+methodName         string
+operationName      string
+parentSpanID       string
+startTimeMillis     Int64
+startTime           Int64
+duration            Int64
+statusCode          Int64
+
+Premières lignes :
+ time                          traceID           spanID     serviceName methodName                 operationName     parentSpanID  startTimeMillis        startTime  duration  statusCode
+15:14 b6279c154a112186edd965d4ab22dadf 90e793c88c61f19a ts-auth-service       <NA>      POST /api/v1/users/login             <NA>    1706022891238 1706022891238000    215358        <NA>
+15:14 b6279c154a112186edd965d4ab22dadf ac77646c89adbb4d ts-auth-service       <NA> UserRepository.findByUsername 90e793c88c61f19a    1706022891238 1706022891238973      1452        <NA>
+15:14 b6279c154a112186edd965d4ab22dadf f424abb1b4d903ca ts-auth-service       <NA>       find ts-auth-mongo.user ac77646c89adbb4d    1706022891239 1706022891239292      1031        <NA>
+
+Valeurs manquantes :
+time                    0
+traceID                 0
+spanID                  0
+serviceName             0
+methodName         838936
+operationName           0
+parentSpanID         6475
+startTimeMillis         0
+startTime               0
+duration                0
+statusCode         838936

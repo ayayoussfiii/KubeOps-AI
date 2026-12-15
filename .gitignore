@@ -24,3 +24,7 @@ results/*
 !results/benchmark_eligibility_audit.csv
 !results/temporal_alignment_validation.csv
 !results/temporal_investigation_report.md
+
+_archive/
+
+*.log

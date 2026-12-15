@@ -1,0 +1,304 @@
+﻿=== TESTS
+.......................                                                  [100%]
+============================== warnings summary ===============================
+venv\Lib\site-packages\torch\jit\_script.py:1491
+  C:\Users\lenovo\Downloads\kubeops-test\venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+23 passed, 1 warning in 59.81s
+=== README
+# KubeOps-AI
+
+From noisy event logs to root-cause candidates and a proposed fix. Research proof of concept.
+
+    logs -> behavioral graph -> GNN -> conformal set (99%)
+         -> detective -> researcher (Qdrant) -> coder (LLM, YAML) -> judge
+         -> or: escalate to a human
+
+## Quick start (Python 3.10+, CPU)
+
+    python -m venv venv
+    source venv/bin/activate        # Windows: venv\Scripts\activate
+    pip install -r requirements.txt
+    python run.py                   # about 1-2 minutes
+    python -m pytest
+
+Outputs: `results/metrics.json`, `results/reports.json`, `results/gnn.pt`.
+
+## Using a real LLM
+
+By default the fix comes from a fixed playbook (`source: template`), not from a model.
+For any OpenAI-compatible endpoint:
+
+    export KUBEOPS_LLM=api
+    export KUBEOPS_API_URL=http://localhost:11434/v1   # e.g. Ollama
+    export KUBEOPS_MODEL=<model name>
+    export KUBEOPS_API_KEY=<key, if required>
+    python -m kubeops.pipeline
+
+(PowerShell: `$env:KUBEOPS_LLM="api"`.) If the model fails or returns bad output, the
+report falls back to the template and records `fallback_reason`.
+
+## QLoRA (CUDA GPU, e.g. Google Colab)
+
+    pip install -r requirements-llm.txt
+    python finetune/make_dataset.py
+    python finetune/train_qlora.py
+    KUBEOPS_LLM=local python -m kubeops.pipeline
+
+The generated dataset only teaches the playbook. Use real reviewed fixes for real results.
+
+## Input format
+
+CSV / JSON files in one folder with: `timestamp, incident_id, trace_id, service, parent,
+level, latency_ms, cpu`, plus `labels.csv` (`incident_id, root_cause`).
+Service names are set in `common/graph.py` (five services).
+
+## Dashboard, monitoring, cluster
+
+    python app.py                              # Gradio dashboard, after run.py
+    python -m kubeops.monitor --watch data/live
+    python -m kubeops.rag                      # optional export to Neo4j (NEO4J_URI, NEO4J_PASSWORD)
+
+Nothing touches a cluster unless `KUBEOPS_KUBECTL=1` (server-side dry run). A real change also
+needs the dashboard button, or `KUBEOPS_AUTO_APPLY=1` with a single-service set, a valid patch
+and no risky step. Right-sizing advice is written to `results/costs.json`.
+Colab fine-tuning with Unsloth: `notebooks/colab_finetune.ipynb`.
+
+## Results from logs (simulated, 300 test incidents, one seed)
+
+GNN accuracy 0.880, rule-based baseline 0.523.
+
+| alpha | target coverage | observed | mean set size | escalated to a human |
+|---|---|---|---|---|
+| 0.10 | 0.90 | 0.937 | 1.25 | 21 % |
+| 0.05 | 0.95 | 0.980 | 1.90 | 46 % |
+| 0.01 (default) | 0.99 | 1.000 | 2.82 | 67 % |
+
+A conformal level is an average coverage of prediction sets, not the probability that a fix is right.
+
+## GNN experiments
+
+See `gnn/README.md`.
+
+## Specification coverage and limits
+
+- Simulated: logs, past incidents, current resource settings. No real cluster was used.
+- Fixed five-service graph; memory is used for cost advice, not by the GNN.
+- Retrieval matches words (hashing vectorizer), not meaning.
+- Errors produce no YAML patch: rollback is left to a human.
+- Right-sizing is advice, not auto-scaling.
+- Not tested: kubectl against a cluster, Neo4j server, Qdrant server, Colab notebook, GAIA.
+=== GNN README
+# Bloc GNN et sûreté (cause racine + prédiction conforme)
+
+Ce bloc localise le service à l'origine d'une panne dans un graphe de microservices, et indique quand il faut demander l'avis d'un humain. **Toutes les données sont simulées** (`data/make_mini_csv.py`) : les chiffres ci-dessous ne disent rien de ce que donnerait un vrai cluster.
+
+## Contenu
+
+| Fichier | Rôle |
+|---|---|
+| `common/graph.py` | Nœuds, arêtes, variables et `edge_index` (ordre des nœuds partagé par toute l'équipe) |
+| `data/make_mini_csv.py` | Génère `data/mini_incidents.csv` : pannes sur les 5 services, avec cascade de symptômes et services « distracteurs » |
+| `gnn/dataset.py` | Lecture du CSV, normalisation, conversion en objets PyTorch Geometric |
+| `gnn/model.py` | GCN à 2 couches qui renvoie un score par nœud (le nœud au score maximal est la cause racine) |
+| `gnn/train.py` | Entraînement, découpage entraînement / calibration / test **par scénario de panne** |
+| `gnn/conformal.py` | Prédiction conforme manuelle, moyenne sur 200 redécoupages |
+| `gnn/calibrate.py` | Calcule et sauvegarde les seuils conformes (`conformal.json`) |
+| `gnn/predict.py` | `predict_root_cause(metrics)` et `needs_human(ensemble)` |
+| `gnn/mapie_check.py` | Vérification avec MAPIE 1.6.0 |
+
+## Exécution
+
+```cmd
+python data\make_mini_csv.py
+python gnn\train.py
+python gnn\calibrate.py
+python gnn\predict.py
+```
+
+`model.pt`, `splits.npz` et `conformal.json` ne sont pas versionnés : il faut relancer ces étapes après tout changement du CSV.
+
+## Interface pour l'orchestration
+
+```python
+from gnn.predict import predict_root_cause, needs_human
+
+service, proba, ensemble = predict_root_cause(metrics, alpha=0.05)
+if needs_human(ensemble):
+    ...  # escalade vers un humain
+```
+
+`metrics` est un dictionnaire plat `{noeud}_{cpu|latency|error}`. **Tester `needs_human` avant d'utiliser `service`** : quand l'ensemble est vide, le service renvoyé n'est pas fiable.
+
+## Résultats (données simulées)
+
+Prédiction conforme manuelle, couverture moyenne sur 200 découpages calibration / test par scénario :
+
+| alpha | cible | couverture | escalade humaine |
+|---|---|---|---|
+| 0,10 | 0,90 | 0,903 ± 0,029 | 9,6 % |
+| 0,05 | 0,95 | 0,953 ± 0,019 | 4,5 % |
+| 0,01 | 0,99 | 0,993 ± 0,006 | 0,6 % |
+
+Comparaison avec MAPIE 1.6.0 sur **un seul** découpage (couverture) :
+
+| niveau | MAPIE | Manuel |
+|---|---|---|
+| 0,90 | 0,827 | 0,830 |
+| 0,95 | 0,913 | 0,917 |
+| 0,99 | 0,980 | 0,987 |
+
+Les deux méthodes concordent à moins d'un point. Sur un seul découpage, la couverture peut tomber de quelques points sous la cible : la garantie conforme porte sur la moyenne, d'où le tableau précédent.
+
+## Limites
+
+- Données simulées, petit jeu de calibration (environ 150 scénarios).
+- Les ensembles de prédiction ont une taille de 0 ou 1, jamais 2 : le modèle est très sûr ou pas du tout. La règle d'escalade revient donc à « ensemble vide ».
+- Pas de classe « système sain » : un système sain donne en pratique un ensemble vide, donc une escalade.
+- Avec des données moins faciles, il faudra recalibrer et réévaluer.
+
+## Comparaison avec des baselines sans graphe (données simulées, un découpage)
+
+| Modèle | Précision test |
+|---|---|
+| Régression logistique (15 variables à plat) | 1,000 |
+| Random forest (15 variables à plat) | 1,000 |
+| GNN (GCN) | 0,987 |
+
+Sur ces données, le graphe n'apporte rien : la cause racine se lit dans l'ensemble des nœuds à forte latence, que les baselines apprennent aussi bien. Le simulateur est trop facile pour mesurer l'intérêt de la structure du graphe. Prochaine étape : un jeu de données plus difficile (bruit, métriques manquantes, topologies variées).
+=== PIPELINE
+"""python -m kubeops.pipeline --input data/raw --output results
+
+logs -> metrics CSV -> gnn/train.py -> gnn/calibrate.py -> predict_root_cause -> agents
+"""
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from common.graph import NODES
+from gnn.predict import needs_human, predict_root_cause
+from kubeops import agents, costs
+from kubeops.graph import behavior_graph, flat_metrics
+from kubeops.ingest import load_events
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def baseline(row):
+    """No learning: blame the service with the highest sum of scaled anomalies."""
+    return max(NODES, key=lambda n: row[f"{n}_cpu"] / 100 + row[f"{n}_latency"] / 2000
+               + row[f"{n}_error"] / 5)
+
+
+def build_csv(input_dir, path):
+    events = load_events(input_dir)
+    labels = pd.read_csv(Path(input_dir) / "labels.csv").set_index("incident_id")["root_cause"]
+    rows, graphs = [], {}
+    for iid, e in events.groupby("incident_id"):
+        if iid in labels.index:
+            graphs[iid] = behavior_graph(e)
+            rows.append({"scenario_id": iid, "Root_Cause": labels[iid],
+                         **flat_metrics(graphs[iid])})
+    if len(rows) < 100:
+        raise ValueError("need at least 100 labelled incidents")
+    df = pd.DataFrame(rows)
+    df.to_csv(path, index=False)
+    return df, graphs
+
+
+def analyze(app, iid, graph, best, ensemble):
+    """Run the agents on one incident."""
+    state = app.invoke({"incident_id": iid, "best": best, "prediction_set": ensemble,
+                        "features": dict(graph.nodes(data=True))})
+    return {"incident_id": iid, "prediction_set": ensemble,
+            "past_incidents": state.get("past_incidents", []),
+            "remediation": state["remediation"], "review": state["review"]}
+
+
+def run(input_dir, output_dir, examples=10, alpha=0.01):
+    out = Path(output_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    csv = out / "incidents.csv"
+    df, graphs = build_csv(input_dir, csv)
+    for script in ["train.py", "calibrate.py"]:
+        subprocess.run([sys.executable, str(ROOT / "gnn" / script), str(csv), str(out)],
+                       check=True, cwd=ROOT)
+
+    test = np.load(out / "splits.npz")["test"]
+    results = []
+    for i in test:
+        row = df.iloc[i].to_dict()
+        results.append((row, *predict_root_cause(row, alpha=alpha, model_dir=out)))
+
+    metrics = {
+        "incidents": len(df), "test": len(results),
+        "gnn_accuracy": float(np.mean([best == r["Root_Cause"] for r, best, _, _ in results])),
+        "baseline_accuracy": float(np.mean([baseline(r) == r["Root_Cause"] for r, *_ in results])),
+        "target_coverage": 1 - alpha,
+        "empirical_coverage": float(np.mean([r["Root_Cause"] in s for r, _, _, s in results])),
+        "mean_set_size": float(np.mean([len(s) for *_, s in results])),
+        "empty_sets": float(np.mean([not s for *_, s in results])),
+        "escalated_to_human": float(np.mean([needs_human(s) for *_, s in results])),
+    }
+
+    app, reports = agents.build(), []
+    half = max(examples // 2, 1)
+    chosen = ([x for x in results if not needs_human(x[3])][:half]
+              + [x for x in results if needs_human(x[3])][:half])
+    for row, best, _, ensemble in chosen:
+        iid = row["scenario_id"]
+        reports.append({"true_root_cause": row["Root_Cause"],
+                        **analyze(app, iid, graphs[iid], best, ensemble)})
+
+    (out / "costs.json").write_text(json.dumps(costs.recommend(load_events(input_dir)), indent=2))
+    (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
+    (out / "reports.json").write_text(json.dumps(reports, indent=2))
+    return metrics, reports
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", default="data/raw")
+    ap.add_argument("--output", default="results")
+    ap.add_argument("--alpha", type=float, default=0.01, choices=[0.1, 0.05, 0.01])
+    a = ap.parse_args()
+    metrics, reports = run(a.input, a.output, alpha=a.alpha)
+    print(json.dumps(metrics, indent=2))
+    for r in (reports[:1] + reports[-1:]):
+        print(json.dumps(r, indent=2))
+
+
+if __name__ == "__main__":
+    main()
+=== RUN
+"""Generate logs, then run the whole pipeline."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+os.chdir(Path(__file__).resolve().parent)
+subprocess.run([sys.executable, "data/make_logs.py"], check=True)
+subprocess.run([sys.executable, "-m", "kubeops.pipeline"], check=True)
+=== GIT LOG
+88fac21 Add RCAEval dataset and temporal audit pipeline
+2746168 Nouvelle interface sombre et claire, adaptee a la taille de l'ecran
+89e78d8 Assistant en mode conversation, etat d'Ollama et analyse technique detaillee dans le rapport PDF
+eaf7a8c Tableau de bord pour equipes metiers, rapport PDF, assistant Llama (Ollama) et console d'investigation
+1c91af2 Cahier des charges : RAG Qdrant, correctifs YAML verifies, niveau 99 %, surveillance, couts, Gradio, notebook Colab
+9f4fb60 Merge remote-tracking branch 'origin/chaine-complete'
+a8caefe Chaine branchee sur le GNN et la prediction conforme de gnn/ ; ensemble vide vers un humain
+56b8172 Merge feature/p2-gnn dans chaine-complete
+ef5bd9c Merge pull request #3 from ayayoussfiii/chaine-complete
+49d473b Chaine complete : logs, GNN, MAPIE, agents LangGraph, script QLoRA
+=== GIT DIFF
+ kubeops/rag.py   | 34 +++++++++++++++++++++++++---------
+ requirements.txt |  1 +
+ 2 files changed, 26 insertions(+), 9 deletions(-)
