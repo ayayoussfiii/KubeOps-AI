@@ -1,4 +1,4 @@
-﻿"""KubeOps-AI sur les incidents RCAEval : schéma, agents, assistant Ollama, rapport PDF."""
+"""KubeOps-AI sur les incidents RCAEval : schéma, agents, assistant Ollama, rapport PDF."""
 import html
 import inspect
 import json
@@ -17,7 +17,7 @@ from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer, Table
 
-import rcaeval_chain as chain
+from rca import rcaeval_chain as chain
 
 os.environ.pop("KUBEOPS_AUTO_APPLY", None)
 os.environ.pop("KUBEOPS_KUBECTL", None)

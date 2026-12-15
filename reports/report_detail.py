@@ -1,4 +1,4 @@
-﻿"""Analyse technique détaillée du rapport PDF : suit le cycle de l'architecture KubeOps-AI."""
+"""Analyse technique détaillée du rapport PDF : suit le cycle de l'architecture KubeOps-AI."""
 import json
 import math
 import re
@@ -10,7 +10,7 @@ from reportlab.lib import colors
 from reportlab.lib.units import mm
 from reportlab.platypus import KeepTogether, PageBreak, Paragraph, Preformatted, Spacer, Table, TableStyle
 
-from report_pdf import BODY, CELL, H2, HEAD, INK, LINE, MUTED, NAVY, ORANGE, S, SMALL, SYMPTOM, box
+from reports.report_pdf import BODY, CELL, H2, HEAD, INK, LINE, MUTED, NAVY, ORANGE, S, SMALL, SYMPTOM, box
 
 H3 = S("h3d", fontName="Helvetica-Bold", fontSize=10.5, leading=14, textColor=colors.HexColor(NAVY),
        spaceBefore=8, spaceAfter=3, keepWithNext=1)

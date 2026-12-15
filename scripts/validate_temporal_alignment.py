@@ -1,8 +1,8 @@
-﻿from pathlib import Path
+from pathlib import Path
 import pandas as pd
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "results" / "dataset_manifest.csv"
 OUTPUT = ROOT / "results" / "temporal_alignment_validation.csv"
 

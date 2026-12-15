@@ -1,8 +1,8 @@
-﻿from pathlib import Path
+from pathlib import Path
 import pandas as pd
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = ROOT / "results" / "dataset_manifest.csv"
 
 

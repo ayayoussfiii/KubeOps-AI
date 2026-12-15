@@ -1,4 +1,4 @@
-﻿"""KubeOps-AI RCAEval v6 : design d'origine, responsive, options avancees, studio d'agents."""
+"""KubeOps-AI RCAEval v6 : design d'origine, responsive, options avancees, studio d'agents."""
 import html
 import json
 import os
@@ -10,10 +10,10 @@ import gradio as gr
 import pandas as pd
 import plotly.graph_objects as go
 
-import app_rcaeval as base
-import report_tech
-import copilot_view
-from ollama_status import pick_model
+from ui import app_rcaeval as base
+from reports import report_tech
+from ui import copilot_view
+from kubeops.ollama_status import pick_model
 
 META = base.META
 E2B = Path("experiments/rcaeval/outputs/e2b_results.json")

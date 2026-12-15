@@ -1,4 +1,4 @@
-﻿"""Evaluation du moniteur v2 contre la baseline v1. Depuis la racine du depot : python monitor_eval.py
+"""Evaluation du moniteur v2 contre la baseline v1. Depuis la racine du depot : python monitor_eval.py
 
 Protocole fixe AVANT de regarder le test :
   - la grille ci-dessous est choisie sur la repetition 1 UNIQUEMENT : on maximise la detection sous un budget
@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from monitor_core import (AlertConformal, IncidentEngine, StreamScorer, FAMS, inject_time, load_recording,
+from monitoring.monitor_core import (AlertConformal, IncidentEngine, StreamScorer, FAMS, inject_time, load_recording,
                           nonconformity, scenarios, service_matrix)
 
 OUT = Path("experiments/rcaeval/outputs")

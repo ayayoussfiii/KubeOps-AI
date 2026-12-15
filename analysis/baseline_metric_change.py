@@ -1,7 +1,7 @@
-﻿import numpy as np
+import numpy as np
 import pandas as pd
 
-from rca_data_loader import load_scenario
+from rca.rca_data_loader import load_scenario
 
 PRE_START = -300
 PRE_END = -1

@@ -1,5 +1,5 @@
-﻿import pandas as pd
-from rca_data_loader import load_scenario
+import pandas as pd
+from rca.rca_data_loader import load_scenario
 
 manifest = pd.read_csv("results/benchmark_manifest.csv")
 

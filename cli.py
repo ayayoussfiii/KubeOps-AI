@@ -236,7 +236,7 @@ def cmd_apply(s, a):
 def cmd_report(s, a):
     if not need(s):
         return
-    from report_pdf import build_pdf
+    from reports.report_pdf import build_pdf
     r = s.get("fix") or run_fix(s)
     path = build_pdf(RESULTS / f"rapport_{s['iid']}.pdf", s["iid"], s["probs"], s["ens"],
                      {n: {k: float(v) for k, v in s["graph"].nodes[n].items()} for n in NODES},

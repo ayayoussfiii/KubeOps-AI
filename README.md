@@ -90,14 +90,16 @@ Prédiction conforme :
 ## Structure
 
 ```
-app_monitor.py        application principale (accueil, monitoring, historique, performance)
-app_rcaeval*.py       interface de diagnostic manuel
-monitor_core.py       moteur de surveillance en flux
-monitor_eval.py       évaluation du moniteur
-kubeops/              agents, graphe, LLM, patch, pipeline
-experiments/rcaeval/  scripts d'expériences et sorties
-results/              résultats versionnés
-tests/                tests automatisés
+app_monitor.py         entrée principale : appli complète (accueil, monitoring, diagnostic)
+app.py, cli.py, run.py autres points d entrée
+kubeops/               coeur : agents, graphe, LLM, patch, pipeline, monitor, assistant
+ui/                    interface Gradio : thème, accueil, diagnostic manuel, Copilot
+monitoring/            moteur de surveillance en flux et son évaluation
+reports/               génération des rapports PDF
+rca/                   chaîne RCAEval et chargeur de données
+scripts/               audits et validations (python -m scripts.nom)
+experiments/rcaeval/   scripts d expériences et sorties
+gnn/ common/ finetune/ notebooks/ analysis/ audit/ docs/ data/ results/ tests/
 ```
 
 ## Référence
