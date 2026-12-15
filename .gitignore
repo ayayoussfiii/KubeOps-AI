@@ -28,3 +28,17 @@ results/*
 _archive/
 
 *.log
+
+experiments/rcaeval/outputs/*.pkl
+
+# ajouts finaux
+!results/extended_metrics.json
+*.zip
+.env
+patch_*.py
+*.parquet
+
+code_monitor.txt
+monitoring_code.txt
+monitoring_dependencies.txt
+kubeops/monitor_backup.py

@@ -1,82 +1,105 @@
 # KubeOps-AI
 
-From noisy event logs to root-cause candidates and a proposed fix. Research proof of concept.
+Localisation de cause racine et surveillance en flux pour applications microservices, évaluées sur le benchmark public **RCAEval**.
+Le système donne un **ensemble de suspects** à couverture contrôlée (prédiction conforme), propose un correctif borné, puis **laisse la décision à un humain**. Rien n'est appliqué à un cluster.
 
-    logs -> behavioral graph -> GNN -> conformal set (99%)
-         -> detective -> researcher (Qdrant) -> coder (LLM, YAML) -> judge
-         -> or: escalate to a human
+## Fonctionnement
 
-## Quick start (Python 3.10+, CPU)
+```
+Mesures -> Score E0 -> Prédiction conforme -> Codeur + Juge -> Décision humaine
+```
 
-    python -m venv venv
-    source venv/bin/activate        # Windows: venv\Scripts\activate
-    pip install -r requirements.txt
-    python run.py                   # about 1-2 minutes
-    python -m pytest
+| Étape | Rôle |
+|---|---|
+| Score E0 | Écart médian post/pré-injection, normalisé par une dispersion robuste (1,4826 x MAD, repli IQR/1,349), plafonné à 100. Le score d'un service est la moyenne de ses 3 meilleures métriques. Non appris. |
+| Prédiction conforme | Ensemble de suspects aux niveaux 90, 95 et 99 %. |
+| Codeur | Rédige un correctif YAML (LLM local via Ollama, ou règles fixes sans Ollama). |
+| Juge | Refuse tout patch hors réplicas, CPU et mémoire du service suspecté. |
+| Décision | Patch proposé (1 suspect, patch valide), diagnostic sans patch (1 suspect, patch refusé), ou escalade vers un humain (plusieurs suspects). |
+| Monitoring (E5) | Rejeu d'un flux de mesures, détection d'alerte, puis chaîne de diagnostic. Chaque décision humaine est journalisée. |
 
-Outputs: `results/metrics.json`, `results/reports.json`, `results/gnn.pt`.
+## Installation
 
-## Using a real LLM
+Python 3.11 recommandé.
 
-By default the fix comes from a fixed playbook (`source: template`), not from a model.
-For any OpenAI-compatible endpoint:
+```powershell
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-    export KUBEOPS_LLM=api
-    export KUBEOPS_API_URL=http://localhost:11434/v1   # e.g. Ollama
-    export KUBEOPS_MODEL=<model name>
-    export KUBEOPS_API_KEY=<key, if required>
-    python -m kubeops.pipeline
+### Données
 
-(PowerShell: `$env:KUBEOPS_LLM="api"`.) If the model fails or returns bad output, the
-report falls back to the template and records `fallback_reason`.
+Les données RCAEval ne sont pas versionnées. Télécharge-les depuis le dépôt officiel de RCAEval et place-les dans `data/external/RCAEval/` (dossiers `re2ob_*`, `re2ss_*`, `re2tt_*`).
 
-## QLoRA (CUDA GPU, e.g. Google Colab)
+### LLM (optionnel)
 
-    pip install -r requirements-llm.txt
-    python finetune/make_dataset.py
-    python finetune/train_qlora.py
-    KUBEOPS_LLM=local python -m kubeops.pipeline
+Installe [Ollama](https://ollama.com), puis :
 
-The generated dataset only teaches the playbook. Use real reviewed fixes for real results.
+```powershell
+ollama pull llama3.1:8b
+```
 
-## Input format
+Sans Ollama, l'application utilise des règles fixes pour rédiger le correctif.
 
-CSV / JSON files in one folder with: `timestamp, incident_id, trace_id, service, parent,
-level, latency_ms, cpu`, plus `labels.csv` (`incident_id, root_cause`).
-Service names are set in `common/graph.py` (five services).
+## Lancer l'application
 
-## Dashboard, monitoring, cluster
+```powershell
+python app_monitor.py
+```
 
-    python app.py                              # Gradio dashboard, after run.py
-    python -m kubeops.monitor --watch data/live
-    python -m kubeops.rag                      # optional export to Neo4j (NEO4J_URI, NEO4J_PASSWORD)
+Ouvre http://127.0.0.1:7860.
 
-Nothing touches a cluster unless `KUBEOPS_KUBECTL=1` (server-side dry run). A real change also
-needs the dashboard button, or `KUBEOPS_AUTO_APPLY=1` with a single-service set, a valid patch
-and no risky step. Right-sizing advice is written to `results/costs.json`.
-Colab fine-tuning with Unsloth: `notebooks/colab_finetune.ipynb`.
+| Onglet | Contenu |
+|---|---|
+| Accueil | Présentation et navigation |
+| Monitoring live | Rejeu d'un flux, détection, ensemble de suspects, correctif, décision humaine |
+| Historique et décisions | Alertes passées et décisions journalisées |
+| Performance mesurée | Moniteur v1 contre v2 sur les répétitions de test |
+| Diagnostic manuel | Incident RCAEval au choix : Studio d'agents, schéma du problème, Copilot, rapport PDF |
 
-## Results from logs (simulated, 300 test incidents, one seed)
+## Tests
 
-GNN accuracy 0.880, rule-based baseline 0.523.
+```powershell
+python -m pytest -q
+```
 
-| alpha | target coverage | observed | mean set size | escalated to a human |
-|---|---|---|---|---|
-| 0.10 | 0.90 | 0.937 | 1.25 | 21 % |
-| 0.05 | 0.95 | 0.980 | 1.90 | 46 % |
-| 0.01 (default) | 0.99 | 1.000 | 2.82 | 67 % |
+## Résultats (RCAEval, 268 scénarios éligibles sur 270)
 
-A conformal level is an average coverage of prediction sets, not the probability that a fix is right.
+Deux séries tronquées (`re2ob_checkoutservice_cpu_2` et `re2ob_checkoutservice_mem_2`) sont exclues, sans imputation et sans modification des fichiers bruts.
 
-## GNN experiments
+Score E0, version stabilisée : **88,43 % Top-1**, 97,01 % Top-3, MRR 0,9264.
 
-See `gnn/README.md`.
+Prédiction conforme :
 
-## Specification coverage and limits
+| Niveau visé | Couverture mesurée | Un seul suspect | Correct quand seul |
+|---|---|---|---|
+| 90 % | 91,0 % | 95,6 % | 91,2 % |
+| 95 % | 95,2 % | 65,8 % | 95,7 % |
+| 99 % | 99,3 % | 19,3 % | 99,6 % |
 
-- Simulated: logs, past incidents, current resource settings. No real cluster was used.
-- Fixed five-service graph; memory is used for cost advice, not by the GNN.
-- Retrieval matches words (hashing vectorizer), not meaning.
-- Errors produce no YAML patch: rollback is left to a human.
-- Right-sizing is advice, not auto-scaling.
-- Not tested: kubectl against a cluster, Neo4j server, Qdrant server, Colab notebook, GAIA.
+## Limites
+
+- La couverture conforme est une **moyenne** : elle tombe sous la cible pour les pannes `delay` et `loss` aux niveaux 90 et 95 %.
+- Les répétitions d'un même scénario ne sont pas totalement indépendantes.
+- Le moniteur E5 est calibré et testé sur les mêmes couples service/panne : sa couverture est probablement optimiste. Les règles de persistance (1, 3, 5 dépassements consécutifs) et les fausses alertes avant injection restent à évaluer.
+- La qualité des correctifs rédigés par le LLM n'est pas évaluée.
+- Aucune validation sur un vrai cluster Kubernetes : le système propose, l'humain décide.
+- Le simulateur à 5 services est trop facile ; ses chiffres ne se comparent pas à ceux de RCAEval.
+
+## Structure
+
+```
+app_monitor.py        application principale (accueil, monitoring, historique, performance)
+app_rcaeval*.py       interface de diagnostic manuel
+monitor_core.py       moteur de surveillance en flux
+monitor_eval.py       évaluation du moniteur
+kubeops/              agents, graphe, LLM, patch, pipeline
+experiments/rcaeval/  scripts d'expériences et sorties
+results/              résultats versionnés
+tests/                tests automatisés
+```
+
+## Référence
+
+RCAEval : benchmark public d'analyse de cause racine pour microservices. Cite la publication officielle du benchmark.
