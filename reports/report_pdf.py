@@ -236,7 +236,7 @@ def build_pdf(path, iid, probs, ens, metrics, remediation, past, review, alpha, 
         out.append(KeepTogether([P("Incidents passés similaires (simulés)", H2), pt]))
 
     if extra:
-        from report_detail import detail_story
+        from reports.report_detail import detail_story
         out += detail_story(dict(iid=iid, probs=probs, ens=ens, metrics=metrics, remediation=remediation,
                                  past=past, review=review, alpha=alpha, **extra))
     # 7. Lire ce rapport

@@ -1,5 +1,5 @@
-﻿import pandas as pd
-from rca_data_loader import load_scenario
+import pandas as pd
+from rca.rca_data_loader import load_scenario
 
 
 def build_temporal_views(scenario_id):

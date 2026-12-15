@@ -1,7 +1,7 @@
-﻿import numpy as np
+import numpy as np
 import pandas as pd
 
-from rca_data_loader import load_scenario
+from rca.rca_data_loader import load_scenario
 
 manifest = pd.read_csv("results/benchmark_manifest.csv")
 catalog = pd.read_csv("results/metric_catalog.csv")

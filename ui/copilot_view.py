@@ -1,9 +1,9 @@
-﻿"""Onglet Copilot : chat contextualise, panneau de preuves, styles de reponse."""
+"""Onglet Copilot : chat contextualise, panneau de preuves, styles de reponse."""
 import html, json, os
 from datetime import datetime
 from pathlib import Path
 import gradio as gr
-from ollama_status import pick_model
+from kubeops.ollama_status import pick_model
 
 EXPORT = Path("results/rcaeval")
 STYLES = {"Concise": "Reponds en 3 phrases maximum.",

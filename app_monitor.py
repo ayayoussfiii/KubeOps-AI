@@ -14,12 +14,12 @@ import gradio as gr
 import numpy as np
 import pandas as pd
 
-import app_rcaeval as A
-from theme_kubeops import THEME, CSS
-from home_view import build_home, HOME_CSS
-import app_rcaeval_v7 as V
+from ui import app_rcaeval as A
+from ui.theme_kubeops import THEME, CSS
+from ui.home_view import build_home, HOME_CSS
+from ui import app_rcaeval_v7 as V
 from kubeops import agents, patch
-from monitor_core import (AlertConformal, IncidentEngine, StreamScorer, category_of, inject_time, journal_append,
+from monitoring.monitor_core import (AlertConformal, IncidentEngine, StreamScorer, category_of, inject_time, journal_append,
                           journal_read, load_recording, notify, scenarios, service_of)
 
 OUT = Path("experiments/rcaeval/outputs")

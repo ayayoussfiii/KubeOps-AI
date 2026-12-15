@@ -19,9 +19,9 @@ from kubeops import agents, costs, patch
 from kubeops.graph import behavior_graph, flat_metrics
 from kubeops.ingest import load_events
 from kubeops.pipeline import analyze
-from assistant import DEFAULT_Q, ask_stream, build_context
-from ollama_status import pick_model, status_html
-from report_pdf import build_pdf
+from kubeops.assistant import DEFAULT_Q, ask_stream, build_context
+from kubeops.ollama_status import pick_model, status_html
+from reports.report_pdf import build_pdf
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
@@ -192,7 +192,7 @@ IDLE_KPI = ("<div class='kpis'>" + "".join(
 IDLE_CARD = "<div class='card'><h4>En attente</h4><p class='sub'>Choisissez un incident puis cliquez sur Diagnostiquer.</p></div>"
 
 
-from ui_kit import (CSS, IDLE_CARD, IDLE_KPI, JS, header_html, heat_html, kpi_html,
+from ui.ui_kit import (CSS, IDLE_CARD, IDLE_KPI, JS, header_html, heat_html, kpi_html,
                     pipeline_html, prob_svg, topo_svg)
 
 PIPE_STATE = [None]
