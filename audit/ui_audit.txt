@@ -1,0 +1,211 @@
+﻿----- app.py -----
+2: import html
+3: import inspect
+4: import os
+5: import json
+6: from datetime import datetime
+7: from pathlib import Path
+9: import gradio as gr
+10: import numpy as np
+11: import pandas as pd
+12: import torch
+13: from torch_geometric.data import Data
+15: from common.graph import EDGES, FEATURES, NODES, edge_index
+16: from gnn.dataset import normalize
+17: from gnn.predict import _load, needs_human, predict_root_cause
+18: from kubeops import agents, costs, patch
+19: from kubeops.graph import behavior_graph, flat_metrics
+20: from kubeops.ingest import load_events
+21: from kubeops.pipeline import analyze
+22: from assistant import DEFAULT_Q, ask_stream, build_context
+23: from ollama_status import pick_model, status_html
+24: from report_pdf import build_pdf
+28: if not (RESULTS / "model.pt").exists():
+32: TEST_IDS = list(pd.read_csv(RESULTS / "incidents.csv")["scenario_id"])[:200]
+34: # L'agent Codeur utilise Ollama (repli automatique sur le gabarit si Ollama est absent)
+38: print("Ollama :", ("modèle " + MODEL_NAME) if MODELS is not None else "injoignable")
+42: def _auto(iid):
+99: def mix(t, a, b):
+104: def probabilities(graph):
+114: def topo_svg(p, ens):
+137: def prob_svg(p, ens):
+156: def heat_html(graph, ens):
+172: def kpi_html(iid, best, p, ens):
+195: from ui_kit import (CSS, IDLE_CARD, IDLE_KPI, JS, header_html, heat_html, kpi_html,
+201: def card(title, sub, body):
+205: def report_body(iid, p, ens, graph, rem, past, review):
+227: def _diagnose(iid):
+254: def diagnose(iid):
+262: def suggest(iid, question=""):
+276: def auto_suggest(iid):
+280: def refresh_status():
+288: CHAT_KW = {"type": "messages"} if "type" in inspect.signature(gr.Chatbot.__init__).parameters else {}
+291: def _txt(content):
+297: def _chat_context(iid):
+304: def chat_auto(iid):
+316: def chat_ask(iid, question, history):
+336: def approve(current):
+345: def costs_html():
+363: IN_BLOCKS = "theme" in inspect.signature(gr.Blocks.__init__).parameters
+366: with gr.Blocks(title="KubeOps-AI", **(STYLE if IN_BLOCKS else {})) as demo:
+367: gr.HTML(header_html(ALPHA))
+368: with gr.Row(equal_height=False):
+369: with gr.Column(scale=1, min_width=300, elem_classes="side"):
+370: gr.HTML("<div class='side-title'>Incident à analyser</div>")
+371: incident = gr.Dropdown(CHOICES, value=TEST_IDS[0], show_label=False, container=False)
+372: button = gr.Button("Lancer le diagnostic", variant="primary", elem_classes="go")
+373: gr.HTML("<div class='side-title'>Cycle des agents</div>")
+374: pipe = gr.HTML(pipeline_html("idle"))
+375: gr.HTML("<div class='side-title'>Agent Llama</div>")
+376: status_box = gr.HTML(status_html(MODEL_NAME, MODELS))
+377: with gr.Column(scale=3, min_width=520):
+378: summary = gr.HTML(IDLE_KPI)
+379: with gr.Tabs():
+380: with gr.Tab("Vue d'ensemble"):
+381: with gr.Row(equal_height=True):
+382: topo = gr.HTML(IDLE_CARD)
+383: probs = gr.HTML(IDLE_CARD)
+384: heat = gr.HTML(IDLE_CARD)
+385: with gr.Tab("Assistant"):
+386: chat = gr.Chatbot(value=[], height=500, show_label=False,
+389: with gr.Row():
+390: chips = [gr.Button(q, size="sm", elem_classes="chip") for q in CHIP_Q]
+391: with gr.Row(equal_height=True):
+394: ask_btn = gr.Button("Envoyer", variant="primary", scale=1)
+395: with gr.Tab("Correctif"):
+397: ok = gr.Button("Approuver et appliquer", variant="secondary")
+399: with gr.Tab("Analyse technique"):
+400: with gr.Tabs():
+401: with gr.Tab("Revue de sécurité"):
+403: with gr.Tab("Réponse de l'agent"):
+405: with gr.Tab("Incidents similaires"):
+407: with gr.Tab("Rapport"):
+408: gr.Markdown("Un rapport PDF est généré à chaque diagnostic, à partager avec les équipes métiers.")
+409: report_file = gr.File(label="Rapport PDF", interactive=False)
+410: report = gr.HTML("<div class='card'><p class='sub'>Lancez un diagnostic pour générer le rapport.</p></div>")
+411: with gr.Tab("Coûts"):
+412: gr.HTML(costs_html())
+413: current = gr.State()
+414: incident.change(lambda _: (None, "", pipeline_html("idle")), incident, [current, outcome, pipe])
+415: button.click(lambda: pipeline_html("run"), None, pipe, queue=False)
+416: button.click(diagnose, incident, [summary, topo, probs, heat, fix, past, yaml_box, review, current,
+418: ok.click(approve, current, outcome)
+419: button.click(refresh_status, None, status_box).then(chat_auto, incident, chat, concurrency_limit=None)
+421: ask_btn.click(chat_ask, [incident, question, chat], [chat, question], concurrency_limit=None)
+422: question.submit(chat_ask, [incident, question, chat], [chat, question], concurrency_limit=None)
+424: chip.click(chat_ask, [incident, gr.State(text), chat], [chat, question], concurrency_limit=None)
+427: demo.launch(**({} if IN_BLOCKS else STYLE))
+----- app_rcaeval.py -----
+1: """KubeOps-AI sur les incidents RCAEval : schéma, agents, assistant Ollama, rapport PDF."""
+2: import html
+3: import inspect
+4: import json
+5: import os
+6: import urllib.request
+7: from datetime import datetime
+8: from pathlib import Path
+9: from xml.sax.saxutils import escape
+11: import gradio as gr
+12: import networkx as nx
+13: import numpy as np
+14: import pandas as pd
+15: from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
+16: from reportlab.lib import colors
+17: from reportlab.lib.styles import getSampleStyleSheet
+18: from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer, Table
+20: import rcaeval_chain as chain
+27: REPORTS = Path("results/rcaeval")
+28: OLLAMA = "http://localhost:11434"
+32: def ollama_model():
+34: with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=3) as r:
+44: def scores_of(name):
+50: def canon(x, known):
+57: def call_edges(name):
+72: def layout(suspects, scores, edges):
+94: def arrow(p, q):
+104: def fill(score, top):
+109: def svg_graph(suspects, scores, edges):
+132: def pdf_graph(suspects, scores, edges):
+153: def agents_html(suspects):
+161: def build_pdf(name, level, suspects, scores, edges, rem, review):
+190: def diagnose(name, level, use_llm):
+191: model = ollama_model() if use_llm else None
+195: os.environ["KUBEOPS_API_URL"] = OLLAMA + "/v1"
+202: head += "\n\n**Ollama injoignable : réponse issue des règles fixes.**"
+214: def text_of(content):
+220: def ask(question, history, context):
+226: model = ollama_model()
+229: why = "Lancez d'abord un diagnostic." if not context else "Ollama est injoignable."
+236: req = urllib.request.Request(OLLAMA + "/api/chat", json.dumps(body).encode(),
+246: yield shown + [{"role": "assistant", "content": f"{answer}\n\nErreur Ollama : {exc}"}], ""
+249: CHAT_KW = {"type": "messages"} if "type" in inspect.signature(gr.Chatbot.__init__).parameters else {}
+251: with gr.Blocks(title="KubeOps-AI - RCAEval") as demo:
+252: gr.Markdown("# KubeOps-AI : incidents RCAEval\n"
+255: with gr.Row():
+256: incident = gr.Dropdown(list(META.index), value=META.index[0], label="Incident")
+258: use_llm = gr.Checkbox(value=ollama_model() is not None, label="Correctif rédigé par le LLM (Ollama)")
+259: button = gr.Button("Diagnostiquer", variant="primary")
+260: result = gr.Markdown()
+261: flow = gr.HTML()
+262: context = gr.State("")
+263: with gr.Tabs():
+264: with gr.Tab("Schéma du problème"):
+265: graph = gr.HTML()
+266: with gr.Tab("Correctif et revue"):
+267: with gr.Row():
+270: with gr.Tab("Assistant LLM"):
+271: chat = gr.Chatbot(height=420, show_label=False, **CHAT_KW)
+273: with gr.Tab("Rapport PDF"):
+274: report = gr.File(label="Télécharger le rapport", interactive=False)
+276: truth = gr.Markdown()
+277: button.click(diagnose, [incident, level, use_llm],
+279: question.submit(ask, [question, chat, context], [chat, question])
+282: demo.launch()
+----- assistant.py -----
+1: """Assistant Llama (Ollama) : suggestions et questions sur un incident, réponse en direct."""
+2: import json
+3: import os
+4: import re
+5: import urllib.error
+6: import urllib.request
+8: URL = os.environ.get("KUBEOPS_OLLAMA_URL", "http://localhost:11434").rstrip("/")
+21: def model():
+25: def build_context(iid, probs, ens, metrics, edges, alpha):
+38: def ask_stream(context, question):
+51: yield f"**Erreur Ollama :** {d['error']}"
+56: yield (f"**Modèle introuvable ou erreur Ollama :** {exc.read().decode(errors='replace')[:200]}\n\n"
+57: f"Dans un terminal : `ollama pull {model()}`")
+60: yield (f"**Ollama est injoignable** sur {URL} ({exc.reason}).\n\nLancez l'application Ollama, puis "
+61: f"vérifiez avec `ollama list` que `{model()}` est installé.")
+----- report_pdf.py -----
+2: import textwrap
+3: from datetime import datetime
+5: from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
+6: from reportlab.lib import colors
+7: from reportlab.lib.enums import TA_LEFT
+8: from reportlab.lib.pagesizes import A4
+9: from reportlab.lib.styles import ParagraphStyle
+10: from reportlab.lib.units import mm
+11: from reportlab.platypus import (KeepTogether, Paragraph, Preformatted, SimpleDocTemplate, Spacer, Table,
+25: def S(name, **kw):
+37: def mix(t, a, b):
+42: def callers_of(service):
+53: def prob_chart(p, ens):
+69: def topo_chart(p, ens):
+89: def box(flowables, bg, bar):
+98: def page(canvas, doc):
+115: def build_pdf(path, iid, probs, ens, metrics, remediation, past, review, alpha, extra=None):
+239: from report_detail import detail_story
+----- ui_kit.py -----
+2: import html
+3: import math
+5: from common.graph import EDGES, NODES
+6: from gnn.predict import needs_human
+212: def mix(t, a, b):
+221: def topo_svg(p, ens, graph=None):
+273: def prob_svg(p, ens):
+294: def heat_html(graph, ens):
+311: def ring(frac, color, label):
+319: def kpi_html(iid, best, p, ens, alpha=0.01):
+350: def pipeline_html(state="idle", st=None, model=""):
+381: def header_html(alpha=0.01):

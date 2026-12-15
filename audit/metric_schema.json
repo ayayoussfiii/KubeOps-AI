@@ -1,0 +1,101 @@
+{
+  "re2ob": {
+    "n": 90,
+    "faults": {
+      "cpu": 15,
+      "delay": 15,
+      "disk": 15,
+      "loss": 15,
+      "mem": 15,
+      "socket": 15
+    },
+    "targets": {
+      "checkoutservice": 18,
+      "currencyservice": 18,
+      "emailservice": 18,
+      "productcatalogservice": 18,
+      "recommendationservice": 18
+    },
+    "distinct_colsets": 34,
+    "union": 86,
+    "intersection": 67,
+    "suffixes": {
+      "socket": 90,
+      "cpu": 90,
+      "latency-50": 90,
+      "workload": 90,
+      "error": 87,
+      "diskio": 90,
+      "mem": 90,
+      "latency-90": 90
+    },
+    "missing_target": [],
+    "bad_dirs": []
+  },
+  "re2ss": {
+    "n": 90,
+    "faults": {
+      "cpu": 15,
+      "delay": 15,
+      "disk": 15,
+      "loss": 15,
+      "mem": 15,
+      "socket": 15
+    },
+    "targets": {
+      "carts": 18,
+      "catalogue": 18,
+      "orders": 18,
+      "payment": 18,
+      "user": 18
+    },
+    "distinct_colsets": 35,
+    "union": 86,
+    "intersection": 73,
+    "suffixes": {
+      "socket": 90,
+      "cpu": 90,
+      "latency-50": 90,
+      "workload": 90,
+      "error": 67,
+      "diskio": 90,
+      "mem": 90,
+      "latency-90": 90
+    },
+    "missing_target": [],
+    "bad_dirs": []
+  },
+  "re2tt": {
+    "n": 90,
+    "faults": {
+      "cpu": 15,
+      "delay": 15,
+      "disk": 15,
+      "loss": 15,
+      "mem": 15,
+      "socket": 15
+    },
+    "targets": {
+      "ts-auth-service": 18,
+      "ts-order-service": 18,
+      "ts-route-service": 18,
+      "ts-train-service": 18,
+      "ts-travel-service": 18
+    },
+    "distinct_colsets": 61,
+    "union": 383,
+    "intersection": 337,
+    "suffixes": {
+      "socket": 90,
+      "cpu": 90,
+      "latency-50": 90,
+      "workload": 90,
+      "error": 89,
+      "diskio": 90,
+      "mem": 90,
+      "latency-90": 90
+    },
+    "missing_target": [],
+    "bad_dirs": []
+  }
+}
