@@ -1,0 +1,7 @@
+methode,sequences,ACC,ACC_ecart_type,OUBLI,BWT
+conjoint (borne haute),3,0.8984,0.0114,0.0,0.0
+naif,18,0.9017,0.0159,0.0098,-0.007
+replay,18,0.8998,0.0095,0.0068,-0.0068
+ewc(lambda=1),18,0.9035,0.0145,0.0,0.0
+ewc(lambda=10),18,0.9023,0.012,0.0,0.0
+ewc(lambda=100),18,0.9023,0.012,0.0,0.0
