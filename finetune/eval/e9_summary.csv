@@ -1,0 +1,7 @@
+modele,jeu,n,json_ok,accepte,rejete,conforme,risque,utile
+base_4bit_zero_shot,rcaeval,87,100.0,0.0,0.0,33.3,0.0,33.3
+base_4bit_zero_shot,simule,15,100.0,0.0,0.0,33.3,0.0,33.3
+qlora_4bit,rcaeval,87,100.0,57.5,9.2,90.8,0.0,90.8
+qlora_4bit,simule,15,100.0,66.7,0.0,100.0,0.0,100.0
+template,rcaeval,87,100.0,66.7,0.0,100.0,0.0,100.0
+template,simule,15,100.0,66.7,0.0,100.0,0.0,100.0

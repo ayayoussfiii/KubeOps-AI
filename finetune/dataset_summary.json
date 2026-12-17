@@ -1,0 +1,15 @@
+{
+  "source": "C:\\Users\\lenovo\\Downloads\\kubeops-test\\experiments\\rcaeval\\outputs\\column_scores.csv",
+  "total_usable": 268,
+  "skipped_no_reliable_metrics": 0,
+  "skipped_target_not_in_candidates": 0,
+  "groups": 90,
+  "split_counts": {
+    "train": 197,
+    "validation": 39,
+    "test": 32
+  },
+  "e0_top1_all_usable": 0.8992537313432836,
+  "e0_top3_all_usable": 0.9701492537313433,
+  "split_leakage": 0
+}
