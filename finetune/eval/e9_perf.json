@@ -1,0 +1,15 @@
+{
+ "base_4bit_zero_shot": {
+  "memoire_gb": 1.122,
+  "latence_s_par_reponse": 0.91,
+  "tokens_par_s": 100.9
+ },
+ "qlora_4bit": {
+  "memoire_gb": 1.159,
+  "latence_s_par_reponse": 2.16,
+  "tokens_par_s": 46.4
+ },
+ "base_fp16": {
+  "memoire_gb": 3.087
+ }
+}
