@@ -1,4 +1,4 @@
-﻿"""Incidents RCAEval dans la chaine : E0 -> prediction conforme -> correctif -> juge.
+"""Incidents RCAEval dans la chaine : E0 -> prediction conforme -> correctif -> juge.
 
 python rcaeval_chain.py                                        # bilan sur tous les scenarios
 python rcaeval_chain.py --incident re2ob_checkoutservice_cpu_1 # un incident detaille
@@ -40,12 +40,19 @@ def load():
     return meta, univ, rel, nc, pd.Series(truth)
 
 
-def threshold(name, alpha, meta, truth):
+def threshold(name, alpha, meta, truth, robust=False):
     """Calibration sans le groupe (systeme, service, faute) de l'incident teste."""
     same = (meta == meta.loc[name]).all(axis=1)
     cal = np.sort(truth[~same.reindex(truth.index)].to_numpy())
-    k = int(np.ceil((len(cal) + 1) * (1 - alpha)))
-    return cal[k - 1] if k <= len(cal) else np.inf
+    def quantile(v):
+        k = int(np.ceil((len(v) + 1) * (1 - alpha)))
+        return v[k - 1] if k <= len(v) else np.inf
+
+    if not robust:
+        return quantile(cal)
+    others = meta[~same]
+    return max(quantile(np.sort(truth[others.index[others.fault == f]].to_numpy()))
+               for f in others.fault.unique())
 
 
 def detective(state):
@@ -96,11 +103,11 @@ def build():
     return g.compile()
 
 
-def run(app, name, alpha, data):
+def run(app, name, alpha, data, robust=False):
     meta, univ, rel, nc, truth = data
     services = univ[meta.loc[name, "fam"]]
     patch.NODES = agents.NODES = services  # services de ce systeme, pas les 5 simules
-    q = threshold(name, alpha, meta, truth)
+    q = threshold(name, alpha, meta, truth, robust)
     order = np.argsort(nc[name], kind="stable")
     suspects = [services[i] for i in order if nc[name][i] <= q]
     features = {svc: dict(zip(g.category, g.score))
@@ -113,6 +120,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--incident")
     ap.add_argument("--alpha", type=float, default=0.05)
+    ap.add_argument("--robuste", action="store_true")
     a = ap.parse_args()
     os.environ.pop("KUBEOPS_AUTO_APPLY", None)
     os.environ.pop("KUBEOPS_KUBECTL", None)
@@ -120,7 +128,7 @@ def main():
     meta = data[0]
 
     if a.incident:
-        state = run(app, a.incident, a.alpha, data)
+        state = run(app, a.incident, a.alpha, data, a.robuste)
         print(json.dumps({"vraie_cause": meta.loc[a.incident, "target"],
                           "suspects": state["prediction_set"], "resume": state["summary"],
                           "correctif": state["remediation"], "revue": state["review"]},
@@ -130,7 +138,7 @@ def main():
     os.environ["KUBEOPS_LLM"] = "template"  # bilan rapide et reproductible
     rows = []
     for name, m in meta.iterrows():
-        state = run(app, name, a.alpha, data)
+        state = run(app, name, a.alpha, data, a.robuste)
         suspects = state["prediction_set"]
         if len(suspects) != 1:
             decision = "escalade"
