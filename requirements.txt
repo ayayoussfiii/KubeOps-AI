@@ -1,9 +1,9 @@
-﻿numpy
+numpy
 pandas
 scipy
 networkx
 scikit-learn
-torch
+torch==2.15.0
 torch_geometric
 mapie>=1.0,<2
 langgraph
@@ -19,3 +19,4 @@ pytest
 # transformers
 # peft
 # neo4j
+pyarrow

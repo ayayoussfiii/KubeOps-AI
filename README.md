@@ -68,7 +68,7 @@ python -m pytest -q
 
 Deux séries tronquées (`re2ob_checkoutservice_cpu_2` et `re2ob_checkoutservice_mem_2`) sont exclues, sans imputation et sans modification des fichiers bruts.
 
-Score E0, version stabilisée : **88,43 % Top-1**, 97,01 % Top-3, MRR 0,9264.
+Score E0, version stabilisée : **89,55 % Top-1**, 97,01 % Top-3, MRR 0,9343.
 
 Prédiction conforme :
 
