@@ -140,5 +140,3 @@ gnn/, finetune/      Earlier simulator-based experiments (not used for the resul
 [RCAEval: A Benchmark for Root Cause Analysis of Microservice Systems with Telemetry Data](https://arxiv.org/abs/2412.17015)
 
 ---
-
-Developed by [Aya Youssfi](https://github.com/ayayoussfiii).
