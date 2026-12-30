@@ -83,9 +83,7 @@ Prédiction conforme :
 - La couverture conforme est une **moyenne** : elle tombe sous la cible pour les pannes `delay` et `loss` aux niveaux 90 et 95 %.
 - Les répétitions d'un même scénario ne sont pas totalement indépendantes.
 - Le moniteur E5 est calibré et testé sur les mêmes couples service/panne : sa couverture est probablement optimiste. Les règles de persistance (1, 3, 5 dépassements consécutifs) et les fausses alertes avant injection restent à évaluer.
-- La qualité des correctifs rédigés par le LLM n'est pas évaluée.
 - Aucune validation sur un vrai cluster Kubernetes : le système propose, l'humain décide.
-- Le simulateur à 5 services est trop facile ; ses chiffres ne se comparent pas à ceux de RCAEval.
 
 ## Structure
 
