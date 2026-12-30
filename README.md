@@ -100,6 +100,13 @@ experiments/rcaeval/   scripts d expériences et sorties
 gnn/ common/ finetune/ notebooks/ analysis/ audit/ docs/ data/ results/ tests/
 ```
 
+<img width="1546" height="910" alt="image" src="https://github.com/user-attachments/assets/9c46a6de-322d-4b05-a003-47c40d0706fa" />
+<img width="1506" height="912" alt="image" src="https://github.com/user-attachments/assets/b2179aeb-7ff3-4f6c-b254-5657768e2bf0" />
+<img width="1549" height="1030" alt="image" src="https://github.com/user-attachments/assets/b55ea7c2-1394-4ae0-a22b-ded30e4192e9" />
+
+
+
+
 ## Référence
 
 RCAEval : benchmark public d'analyse de cause racine pour microservices. Cite la publication officielle du benchmark.
