@@ -102,3 +102,16 @@ def test_neo4j_export_with_fake_driver():
 
     rag.export_to_neo4j(rag.simulated_incidents(), driver=Driver())
     assert len(queries) == 5 + 15
+
+
+def test_request_above_limit_is_refused():
+    bad = GOOD.replace("limits:", "requests:\n            cpu: 2000m\n          limits:", 1)
+    with pytest.raises(ValueError, match="exceeds"):
+        patch.validate(bad, "Auth")
+
+
+def test_judge_never_applies_by_itself(monkeypatch):
+    monkeypatch.setenv("KUBEOPS_AUTO_APPLY", "1")
+    monkeypatch.delenv("KUBEOPS_KUBECTL", raising=False)
+    review = run(["Auth"])["review"]
+    assert review["human_approval_required"] and not review["applied"]

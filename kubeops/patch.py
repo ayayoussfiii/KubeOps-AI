@@ -94,6 +94,13 @@ def validate(text, service):
             for key, value in values.items():
                 kind = "cpu_m" if key == "cpu" else "memory_mi"
                 _within(_quantity(value, kind), kind)
+        limits = c["resources"].get("limits", {})
+        for key, value in c["resources"].get("requests", {}).items():
+            kind = "cpu_m" if key == "cpu" else "memory_mi"
+            limit = limits.get(key)
+            ceiling = CURRENT[f"{key}_limit_{kind.split('_')[1]}"] if limit is None else _quantity(limit, kind)
+            if _quantity(value, kind) > ceiling:
+                raise ValueError(f"{key} request exceeds its limit")
     return d
 
 
