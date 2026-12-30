@@ -80,11 +80,10 @@ def judge(state):
             valid, problem = True, None
         except ValueError as exc:
             problem = str(exc)
-    # automatic application is opt-in and needs every safety condition
-    auto = valid and not risky and os.environ.get("KUBEOPS_AUTO_APPLY") == "1"
-    result = (patch.apply(str(patch_yaml), state["summary"]["suspect"], approved=auto)
+    # the judge never applies anything: at most a dry run, a human decides
+    result = (patch.apply(str(patch_yaml), state["summary"]["suspect"], approved=False)
               if valid else {"applied": False, "detail": problem})
-    return {"review": {"human_approval_required": not auto, "risky_command_detected": risky,
+    return {"review": {"human_approval_required": True, "risky_command_detected": risky,
                        "patch_valid": valid, "patch_problem": problem, **result}}
 
 
