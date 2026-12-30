@@ -108,4 +108,3 @@ gnn/, finetune/      Earlier simulator-based experiments (not used for the resul
 
 ---
 
-Developed by [Aya Youssfi](https://github.com/ayayoussfiii).
